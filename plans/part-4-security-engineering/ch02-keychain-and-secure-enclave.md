@@ -2,54 +2,62 @@
 
 *Secrets belong to hardware, not property lists.*
 
-Read the series and Part IV conventions first. Prerequisite: `ch01-threat-modeling-the-client.md`.
+Read the series and Part IV conventions first. Standalone lab app (`KeychainLab`) with `starter/`
+(vulnerable) and `final/` (hardened).
 
 ## Goal
 
-Close T1. Credentials move to the Keychain with the strictest accessibility class that still
-works, biometric gating for revealing account details, and clean multi-account isolation. Mint
-`store-secret`.
+Close T1 in isolation. Start from a quick-and-dirty account-vault app (`starter/`) that stores
+tokens in `UserDefaults` and keeps an un-namespaced cache across account switches, reproduce both
+failures, then harden it (`final/`) with Keychain storage (`WhenUnlockedThisDeviceOnly`), per-account
+isolation, one-time migration from `UserDefaults`, biometric gating (`LAContext` +
+`SecAccessControl`), and a Secure Enclave P-256 signing-key wrapper. Mint `store-secret`.
 
 ## Prose tasks — `part-4-security-engineering/02-keychain-and-secure-enclave.md`
 
-- **The pain**: an unencrypted device backup contains the refresh token in plain text. On a
-  family iPad, signing out of one account and into another shows the first user's Library for a
-  moment, because cached state is keyed by nothing.
+- **Where we are**: standalone `KeychainLab` app (`starter/` → `final/`), isolated from Medley so
+  every line of code focuses on secret storage, account isolation, biometrics, and hardware keys.
+- **The pain**: an unencrypted device backup contains the refresh token in plain text (`UserDefaults`
+  plist). On a shared family iPad, signing out of Alice and signing into Bob flashes Alice's cached
+  saved items, because cached state is keyed by nothing.
 - **The fix**: `KeychainTokenStore` behind `TokenStore`, using `kSecClassGenericPassword` keyed
   by service + account ID, and `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` (justify it against
-  `AfterFirstUnlock` for background refresh, and pick one). Add `SecAccessControl` with
-  `.biometryCurrentSet` for the "show account email" action, via `LAContext`, with a fallback when
-  biometry is unavailable. Explain the Secure Enclave honestly: it holds keys, not arbitrary
-  secrets, and Ch 4 uses it through App Attest. Per-account namespacing removes the shared-iPad
-  bug. Migrate the existing `UserDefaults` token once, then delete it.
-- **Prove it**: the `TokenStore` contract is tested against an in-memory fake *and*, on the Mac
-  tier, against the real Keychain in the test host. The backup reproduction from Ch 1 now finds
-  nothing. The shared-iPad bug has a promise test.
-- **Codify it**: Law 12; `store-secret`.
-- **The scoreboard**: T1 mitigated.
-- **The trap**: T5. Open the app after a night offline: six requests, six refreshes, logged out.
+  `AfterFirstUnlock` for background refresh, and pick one). Add `BiometricGate` using `LAContext`
+  and `SecAccessControl` (`.biometryCurrentSet`) for revealing the recovery secret, with a clean
+  fallback when biometry is unavailable. Explain the Secure Enclave honestly via
+  `SecureEnclaveKeyManager`: it holds P-256 keys, not arbitrary secrets, and requires a physical
+  device (Simulator returns an explicit unsupported error). Per-account namespacing removes the
+  shared-iPad bug. `TokenMigrator` migrates any existing `UserDefaults` token once, then deletes it.
+- **Prove it**: `TokenStoreContractTests` runs the same contract against an in-memory fake *and*
+  against the real Keychain in the test host. `AccountIsolationTests` proves Alice's cache never
+  bleeds into Bob's session and that migration wipes `UserDefaults`. `BiometricGateTests` verifies
+  allow/deny/fallback paths. The `plutil` plist dump from `starter/` now finds nothing in `final/`.
+- **Codify it**: `CLAUDE.md` law for secret storage; `.claude/skills/store-secret/SKILL.md`.
+- **The scoreboard**: T1 mitigated (with proof).
+- **Is this worth it yet?**: Honest cost of raw Security framework boilerplate, Keychain persistence
+  across app reinstalls, and Simulator vs. device test boundaries.
+- **The trap this leaves open**: Keychain protects tokens at rest, not tokens in flight or rotating
+  refresh races (Ch 3).
+- **Hands-on**: `diff -r starter final`, `plutil` plist inspection commands, Simulator Face ID
+  walkthrough, and 3 exercises.
 
-## Code tasks — `code/part-4-security-engineering/ch02-keychain-and-secure-enclave`
+## Code tasks — `code/part-4-security-engineering/ch02-keychain-and-secure-enclave/{starter,final}`
 
-```manifest
-+ Sources/Services/KeychainTokenStore.swift
-+ Sources/Services/BiometricGate.swift
-- Sources/Services/UserDefaultsTokenStore.swift
-+ Tests/MedleyTests/TokenStoreContractTests.swift
-+ Tests/MedleyTests/AccountIsolationTests.swift
-+ .claude/skills/store-secret/SKILL.md
-```
+Both `starter/` and `final/` are self-contained XcodeGen SwiftUI projects (`KeychainLab`) with
+`project.yml`, `Config/{Base,Debug,Release}.xcconfig`, and `Makefile` (`make bootstrap`, `make build`,
+`make test`).
 
 ```check
-! grep -rn "UserDefaults.standard.set" Sources/Services
-grep -q "ThisDeviceOnly" Sources/Services/KeychainTokenStore.swift
+! grep -rn "UserDefaults.standard.set" final/Sources/Services
+grep -q "ThisDeviceOnly" final/Sources/Services/KeychainTokenStore.swift
 ```
 
 ## Acceptance criteria
 
-**cloud**: headings; manifest and checks; skill listed. **mac**: contract tests pass against the
-real Keychain; sign-out/sign-in between two accounts shows no cross-account data.
+**mac**: both `starter/` and `final/` generate via `xcodegen` and build; `final/` tests pass against
+the real Keychain on iOS Simulator; Alice → Bob account switching shows zero cross-account data.
 
 ## Out of scope
 
-Refresh logic (Ch 3), transport (Ch 4).
+Refresh-token rotation races (Ch 3), transport/ATS/pinning/App Attest (Ch 4), privacy redaction
+and manifests (Ch 5), Medley monolith integration (later).

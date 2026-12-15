@@ -4,35 +4,32 @@ Read `plans/00-series-conventions.md` first. This file beats a chapter plan on a
 
 ## The design in one paragraph
 
-The morning after Part I, Medley adds **accounts**, so that a user's Library follows them across
-devices. A contractor builds it in a week, and it works. Part IV treats that as the moment to stop
-writing happy-path code: name the attackers, then defend against each one. Secrets move into
-hardware-backed storage, token refresh becomes race-free, transport and client integrity are
-handled honestly (the client is never the authority), and data the app doesn't need is never
-collected. Code starts from `code/part-1-end`, and the accounts feature arrives in Ch 1 together
-with a local mock auth server.
+Each chapter in Part IV is a **standalone, self-contained iOS lab app** with two runnable snapshots:
+`starter/` (the quick-and-dirty vulnerable implementation) and `final/` (the hardened implementation
+plus automated tests). Every chapter isolates one client-security discipline so you can reproduce
+the vulnerability, build the defense from scratch without unrelated app boilerplate, and verify the
+fix with `diff -r starter final` and `make test`. Every reusable service seam (`TokenStore`,
+`KeychainTokenStore`, `BiometricGate`, `AuthenticatedHTTPClient`, `SessionTeardown`,
+`PinnedSessionDelegate`, `AttestationProvider`, `LogRedaction`) is shaped to drop cleanly into
+Medley (`code/part-1-end`) when integrating later.
 
 ## Machine-readable settings
 
 ```verify
-baseline=part-1-end
+baseline=
 headings=Where we are|The pain|The fix|Prove it|Codify it|The scoreboard|Is this worth it yet?|The trap this leaves open|Hands-on
 first_chapter_skips=
 struck_min=none
 banned=Package\.swift|Packages/|Repository|UseCase
 ```
 
-## The local server
+## Local servers (Chapters 1, 3, and 4)
 
-`Tools/MockAuthServer/server.py` uses Python 3's standard library only and runs on
-`http://127.0.0.1:8787`. It arrives in Ch 1 and is extended in later chapters. Endpoints:
-`POST /token` (password grant → short-lived access token + refresh token), `POST /refresh`,
-`GET/PUT /library` (bearer-authenticated, per user), `POST /debug/expire` (expires the current
-access token on demand), and from Ch 4, `POST /attest/challenge` and `POST /attest/verify`. Tokens are
-opaque random strings; the server stores state in memory. The app reads the base URL from the
-`AUTH_BASE_URL` build setting (Debug only points at localhost). Unit tests never start the server:
-they stub `URLProtocol`. The server is for running the app and for one Mac-tier integration test
-per chapter where the plan asks for it.
+Where a chapter needs a backend (Ch 1, Ch 3, Ch 4), it ships a self-contained Python 3 standard-library
+server inside that chapter's `Tools/` folder (listening on `127.0.0.1:8787`, no third-party packages).
+The app reads the base URL from `AUTH_BASE_URL` in `Config/Debug.xcconfig`. Unit tests never start
+the server: they stub `URLProtocol` or protocol fakes. Chapters 2 and 5 are purely local iOS apps
+and require no server.
 
 ## The scoreboard: the threat register
 
