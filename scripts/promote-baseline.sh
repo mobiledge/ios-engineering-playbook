@@ -5,8 +5,14 @@
 #
 # Refuses unless the final chapter is cloud-green in .bookbot/<part>.json. Re-promoting replaces
 # the baseline; dependent parts that already started must then re-check their chapter 1.
+#
+#   --provisional  promote a final chapter whose code is built and mac-tested but whose part is
+#                  unfinished (earlier chapters or prose missing). Records `baseline_provisional`
+#                  in the state file so nobody mistakes it for a finished part.
 set -euo pipefail
-PART="${1:?usage: promote-baseline.sh <part>}"
+PROVISIONAL=0
+if [[ "${1:-}" == "--provisional" ]]; then PROVISIONAL=1; shift; fi
+PART="${1:?usage: promote-baseline.sh [--provisional] <part>}"
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
 
@@ -22,9 +28,17 @@ SRC="code/$PART/$LAST"
 NN=${LAST:2:2}
 [[ -d "$SRC" ]] || { echo "missing $SRC"; exit 1; }
 
-python3 - "$PART" "$NN" <<'PY' || { echo "refusing: final chapter is not cloud-green"; exit 1; }
+python3 - "$PART" "$NN" "$PROVISIONAL" <<'PY' || { echo "refusing: final chapter is not cloud-green (use --provisional to promote unfinished work, labelled as such)"; exit 1; }
 import json, sys
-s = json.load(open(f".bookbot/{sys.argv[1]}.json"))
+import datetime
+path = f".bookbot/{sys.argv[1]}.json"
+s = json.load(open(path))
+if sys.argv[3] == "1":
+    s["baseline_provisional"] = datetime.date.today().isoformat()
+    open(path, "w").write(json.dumps(s, indent=2) + "\n")
+    sys.exit(0)
+s.pop("baseline_provisional", None)
+open(path, "w").write(json.dumps(s, indent=2) + "\n")
 sys.exit(0 if s["chapters"][sys.argv[2]]["cloud_green"] else 1)
 PY
 

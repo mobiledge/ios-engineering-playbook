@@ -5,9 +5,9 @@
   "max_attempts_per_chapter": 3,
   "halted": false,
   "halt_reason": null,
-  "claimed_by": "rabin-mac (Claude Code)",
-  "claimed_at": "2026-12-15T08:11",
-  "last_run": null,
+  "claimed_by": null,
+  "claimed_at": null,
+  "last_run": "2026-12-15",
   "chapters": {
     "01": {
       "status": "in-progress",
@@ -52,11 +52,12 @@
       "last_failure": null
     },
     "07": {
-      "status": "pending",
+      "status": "in-progress",
       "attempts": 0,
       "cloud_green": false,
       "mac_green": false,
-      "last_failure": null
+      "last_failure": "PROVISIONAL: code end state built ahead of Ch 2\u20136 and promoted to code/part-1-end (make test: 64 tests green). Missing: prose, skills add-route/add-service/add-design-token/make-accessible/localize-copy/update-project, and the Ch 2\u20136 folders the continuity check needs. When Ch 6 exists, reconcile this folder against it and re-promote."
     }
-  }
+  },
+  "baseline_provisional": "2026-12-15"
 }

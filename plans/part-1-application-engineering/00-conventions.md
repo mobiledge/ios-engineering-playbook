@@ -128,12 +128,13 @@ every dependent part's plans in the same commit.
 - **`FeatureFlagProvider`**: `isEnabled(_ flag: FeatureFlag) -> Bool`, with `enum FeatureFlag` (at
   least `.explicitResults`) and `LocalFeatureFlags(overrides:)` holding compile-time defaults. Part VIII
   Ch 2 adds scope, remote values, and expiry.
-- **`AppCoordinator`**: one `NavigationPath` per tab, the selected tab, the presented sheet, and
+- **`AppCoordinator`**: the selected tab (`AppTab`), a typed path (`[Destination]`) for each tab
+  that pushes (`musicPath`, `libraryPath`), the presented `Sheet`, and
   `handle(_ url: URL)` for `medley://track/<id>` deep links (`DeepLink` parses them; the `medley`
   scheme is registered). Views report intent through closures; they never construct a
   `NavigationLink` to another screen.
 - **Composition.** `MedleyApp` builds every real dependency in one place, in its `init`, and hands
-  them down. There's no container type and no singleton of an app type.
+  them down; `RootView` receives the view models and a `makeTrackDetail` closure. There's no container type and no singleton of an app type.
 - **Design system.** `Sources/DesignSystem/`: tokens, `ArtworkView(url:size:)`, and `Catalog.swift`
   (a `#Preview` showing every token and component). There is one brand color, `AppColors.accent`,
   from `Sources/Resources/Assets.xcassets`.

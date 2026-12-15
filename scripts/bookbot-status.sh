@@ -15,6 +15,7 @@ for f in sorted((root/".bookbot").glob("part-*.json")):
     blocked = bool(base) and not (root/"code"/base).is_dir()
     head = f"{s['part']}  [{s.get('mode','write')}]  from {base or 'scratch'}"
     if blocked: head += f"  — BLOCKED: code/{base} not promoted yet"
+    if s.get("baseline_provisional"): head += f"  — baseline PROVISIONAL since {s['baseline_provisional']}"
     if s["halted"]: head += f"  — HALTED: {s['halt_reason']}"
     if s.get("claimed_by"): head += f"  — claimed by {s['claimed_by']} ({s['claimed_at']})"
     print(head)

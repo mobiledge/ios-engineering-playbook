@@ -1,0 +1,24 @@
+// Build settings shared by every configuration of the Medley app target.
+// Reviewed like code: a change here is a one-line diff, not 400 lines of UUIDs.
+
+PRODUCT_NAME = Medley
+PRODUCT_BUNDLE_IDENTIFIER = com.medley.app
+MARKETING_VERSION = 1.0
+CURRENT_PROJECT_VERSION = 1
+
+IPHONEOS_DEPLOYMENT_TARGET = 17.0
+TARGETED_DEVICE_FAMILY = 1,2
+SWIFT_VERSION = 5.0
+CODE_SIGN_STYLE = Automatic
+
+// Info.plist: generated, merged with the keys Xcode can't generate (the medley:// URL scheme).
+GENERATE_INFOPLIST_FILE = YES
+INFOPLIST_FILE = Supporting/Info.plist
+INFOPLIST_KEY_UILaunchScreen_Generation = YES
+INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES
+INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
+
+// Strings: the String Catalog is the source of truth.
+SWIFT_EMIT_LOC_STRINGS = YES
+LOCALIZATION_PREFERS_STRING_CATALOGS = YES
+ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = BrandAccent
