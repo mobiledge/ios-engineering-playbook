@@ -24,3 +24,10 @@ Run `./scripts/verify.sh --tier mac <NN>` then `./scripts/record-mac.sh <NN> pas
   `MusicSearchView.swift` and confirm all five state previews render; run the app, search, go
   offline, search, go back online, tap **Try Again** (spinner only, no error underneath); clear the
   search field (back to "Search for a Song"). Then `./scripts/record-mac.sh 05 pass`.
+
+- **ch06 — Duplication and Abstraction** (2026-12-15): cloud green. `verify.sh --tier mac 06` build
+  + test already green on the author's Mac (48 Swift Testing tests in 7 suites); still to check by
+  hand: run the app, search in **Music**, switch to **Podcasts** and search for a show (rows show
+  publisher and "genre · N episodes", no duration), switch back and confirm each tab kept its
+  search; open `PodcastRow.swift` and `PodcastsView.swift` and confirm every preview renders. Then
+  `./scripts/record-mac.sh 06 pass`.

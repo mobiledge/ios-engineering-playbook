@@ -3,7 +3,7 @@
   "max_attempts_per_chapter": 3,
   "halted": false,
   "halt_reason": null,
-  "last_run": "2026-09-25",
+  "last_run": "2026-12-15",
   "chapters": {
     "01": {
       "status": "done",
@@ -41,9 +41,9 @@
       "last_failure": null
     },
     "06": {
-      "status": "pending",
+      "status": "awaiting-mac",
       "attempts": 0,
-      "cloud_green": false,
+      "cloud_green": true,
       "mac_green": false,
       "last_failure": null
     },
