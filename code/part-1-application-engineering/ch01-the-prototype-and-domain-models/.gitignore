@@ -1,0 +1,8 @@
+# Medley.xcodeproj is committed in Chapters 1–6. Chapter 7 generates it instead.
+xcuserdata/
+*.xcuserstate
+DerivedData/
+build/
+.DS_Store
+.build/
+.swiftpm/

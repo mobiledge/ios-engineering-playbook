@@ -10,11 +10,11 @@
   "last_run": null,
   "chapters": {
     "01": {
-      "status": "pending",
+      "status": "in-progress",
       "attempts": 0,
       "cloud_green": false,
       "mac_green": false,
-      "last_failure": null
+      "last_failure": "code done and mac-green (4 tests); prose not written yet"
     },
     "02": {
       "status": "pending",

@@ -18,7 +18,8 @@ with deterministic stubbed responses. Mint `add-endpoint`.
 
 - **The pain**: the London friend's storefront bug. The founder adds `country=` inside the view,
   first as `Locale.current.identifier` (`en_GB`), and **every** search fails with HTTP 400, which
-  the app reports as "no results" because the status code is never checked. The fix can only be
+  the app reports as "The music catalog is unavailable right now", blaming Apple for its own bad
+  request, because 4xx and 5xx share one message. The fix can only be
   checked by hand, on a device set to the UK.
 - **The extraction**: the `SearchClient` protocol in the app's own terms
   (`searchSongs(matching:)`); `ITunesAPIClient(session:locale:allowsExplicitResults:)` with a pure

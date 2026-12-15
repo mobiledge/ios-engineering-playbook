@@ -40,8 +40,8 @@ Template headings as in the series conventions, **without** `## Where we are`.
   formatting lives inside a view's `body`. Show the attempt and where it stops. That's Chapter 3's
   promise.
 - **Codify it**: seed `CLAUDE.md` (Law 1, Law 2), introduce skills as portable best practice,
-  show `add-model`, and show the assistant applying it to add `primaryGenreName` with a fixture and
-  a test.
+  show `add-model`, and show the assistant applying it to add the album name (`collectionName`)
+  under the artist: property, happy-path and minimal assertions, then the view.
 - **The ledger**: row 1 struck through and marked retired in this chapter.
 - **Is this worth it yet?** One model file, one envelope, and four fixtures against a crash that
   hit real users. Yes, and say plainly what is *still* not worth extracting (everything else).
@@ -80,7 +80,7 @@ grep -rq "import Testing" Tests/MedleyTests
   folders as synchronized groups, so fixtures under `Tests/MedleyTests/Fixtures/` are bundle
   resources automatically. One shared scheme `Medley` that runs the tests.
 - `ContentView` is still the whole app apart from parsing: it builds the URL (`media=music`,
-  `entity=song`, `limit=50`, no `country`), calls `URLSession.shared`, decodes through
+  `entity=song`, `limit=50`; no `country` and no `explicit`, both of which arrive in Ch 2), calls `URLSession.shared`, decodes through
   `SearchResponse.decoder`, holds its `@State`s, and formats the duration and year inline. Tapping a
   row opens `trackViewUrl`. A few `print`s stand in for logging. All of that is deliberately left
   for later chapters.
