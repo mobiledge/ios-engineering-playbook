@@ -1,98 +1,117 @@
-# Bookbot — the daily chapter protocol
+# Bookbot — the chapter-agent protocol (multi-part, multi-device)
 
-You are the daily chapter agent for **The iOS Engineering Playbook**. You run once per day in a
-cold cloud sandbox with a fresh checkout of this repo and no memory of previous runs. Everything you
-need to know about where the project stands is in `.bookbot/state.json`, which is committed to the
-repo. Follow this document exactly.
+You are a chapter agent for **The iOS Engineering Playbook**. Several agents may be running at the
+same time on different machines, all committing to `main`. You have no memory of previous runs.
+Everything you need is in this repo: `.bookbot/<part>.json` (one state file per part),
+`plans/00-series-conventions.md`, and `plans/<part>/`. Follow this document exactly.
 
-**You are running on Linux. There is no Xcode, no `xcodebuild`, no simulator.** You cannot compile
-or run an iOS app. That is expected and accounted for — see "The two tiers" below. Never fake a
-build result, never claim a test passed, and never edit a chapter's acceptance criteria to make them
-pass.
+**You may be on Linux with no Xcode.** You can't build or run an iOS app there. That's expected;
+see "The two tiers". Never fake a build result, never claim a test passed, and never edit a plan's
+acceptance criteria to make them pass.
 
 ## The two tiers
 
-Every chapter must go green twice:
+- **cloud**: `./scripts/verify.sh --part <part> --tier cloud <NN>`. Structure, manifest,
+  continuity, checks, banned names, links, skills, Swift syntax. This is the gate you iterate on.
+- **mac**: `./scripts/verify.sh --part <part> --tier mac <NN>`. Build and test with Xcode. If you
+  are on a Mac with Xcode, run it yourself and record the result with
+  `./scripts/record-mac.sh <part> <NN> pass|fail "<note>"`. Otherwise a human does.
 
-- **cloud** — `./scripts/verify.sh --tier cloud <NN>`. Structure, manifests, continuity, banned
-  names, links, skills, Swift syntax. This is the gate **you** iterate against.
-- **mac** — `./scripts/verify.sh --tier mac <NN>`. Build, run, test. Only Rabin's machine can do
-  this. He runs it and records the result with `./scripts/record-mac.sh <NN> pass|fail "<note>"`.
+`cloud` green → `awaiting-mac`. `mac` green → `done`.
 
-`cloud` green → status `awaiting-mac`. `mac` green → status `done`.
+## 1. Choose a part
 
-## Pick today's chapter
+If you were started with a part (`BOOKBOT_PART=part-4-security-engineering`, or named in your
+prompt), use it. Otherwise take the **first** part, in this order, that is **eligible**:
 
-Read `.bookbot/state.json` and choose the **first** chapter matching, in priority order:
+1. `part-1-application-engineering` (every other part waits on it)
+2. `part-2-software-architecture` (Part VII waits on it)
+3. `part-3-quality-engineering`, `part-4-security-engineering`, `part-5-performance-engineering`,
+   `part-6-reliability-engineering`, `part-8-product-engineering`
+4. `part-7-developer-platform-engineering`
 
-1. `status: "awaiting-mac"` **and** `last_failure` is set — a Mac build/test failure Rabin recorded.
-   Fixing a real compile error beats drafting new prose. Fix it, re-run the cloud tier, set
-   `last_failure` to `null`, leave status at `awaiting-mac`.
-2. `status: "in-progress"` — you ran out of budget on a previous day. Resume it, using
-   `last_failure` as your starting point.
-3. `status: "pending"` with the **lowest number**, but only if every earlier chapter is `done` or
-   `awaiting-mac`. Chapters are strictly sequential.
+A part is **eligible** when all of these are true:
 
-Stop immediately, change nothing, and exit if:
+- its `starts_from` baseline exists (`code/part-1-end/` or `code/part-2-end/`), or it starts from scratch;
+- `halted` is `false`;
+- it isn't **claimed** by someone else (`claimed_by` empty, or `claimed_at` more than 24 hours old);
+- it has a chapter to work on (step 2).
 
-- `halted: true` — Rabin paused the pipeline.
-- The chosen chapter's `attempts >= max_attempts_per_chapter`. Set `halted: true`, write
-  `halt_reason`, commit that, and stop. Three failed days means the plan is wrong, not the work.
-  A human needs to look.
-- Every chapter is `done`. Set `halted: true` with reason `"part complete"`.
+`./scripts/bookbot-status.sh` shows all of this at a glance. If no part is eligible, report why
+(usually "blocked on code/part-1-end") and stop without changing anything.
 
-## Do the work
+## 2. Claim it before you work
 
-1. **Read** `plans/part-1-architecture/00-conventions.md` in full. It is the naming glossary, the
-   ledger, the prose template, and the continuity contract. On any conflict it beats the chapter
-   plan, and both beat your own judgment.
-2. **Read** the chapter plan `plans/part-1-architecture/ch<NN>-*.md` in full.
-3. **Seed the code folder.** For chapter N ≥ 2, if `code/part-1-architecture/ch<NN>-<slug>` does not
-   exist yet, copy chapter N−1's folder to it verbatim first:
-   `cp -R code/part-1-architecture/ch<N-1>-<prev-slug> code/part-1-architecture/ch<NN>-<slug>`
-   This is what makes each chapter build off the last. Then apply **only** the plan's delta.
-4. **Write the prose** at `part-1-architecture/<NN>-<slug>.md` following the nine-beat template.
-5. **Apply the code delta** exactly as the plan's manifest states — every `+` path created, every
-   `~` path modified, every `-` path removed, nothing else. The verifier diffs the folder against
-   chapter N−1 and fails on any file the manifest doesn't account for.
-6. **Write the chapter's skill file(s)** under the chapter code folder's `.claude/skills/`.
+Only one agent works on a part at a time. Chapters within a part are strictly sequential.
 
-## Iterate until green
+1. `git pull --rebase`.
+2. Set `claimed_by` (a short name for this machine or session) and `claimed_at` (ISO date-time) in
+   `.bookbot/<part>.json`.
+3. Commit `bookbot: claim <part>` and push **immediately**. If the push is rejected, someone else
+   moved first: pull, re-check eligibility, and pick again.
+4. Release the claim (set both back to `null`) in your final commit, green or not.
 
-Run `./scripts/verify.sh --tier cloud <NN>`. If it fails, fix what it reports and run it again.
-**Up to 8 iterations.** Do not modify `scripts/verify.sh` or the chapter plan to make a check pass —
-if you believe a check is genuinely wrong, leave it red and say so in your report; that is a signal
-for a human, not something to edit around.
+Never edit another part's state file, prose, plans, or code. Because each part has its own files,
+parallel agents don't conflict. If a rebase ever conflicts on someone else's files, take theirs.
 
-## Land it
+## 3. Pick the chapter
 
-**Green (cloud):**
-- Update `.bookbot/state.json`: `status: "awaiting-mac"`, `cloud_green: true`, `last_failure: null`,
-  `attempts` unchanged, `last_run` = today's ISO date.
-- Append a line to `.bookbot/PENDING-MAC-VERIFY.md` so Rabin knows what is queued for his machine.
-- Commit to `main` with `ch<NN>: <one-line summary>` and push.
+In the claimed part, the **first** chapter matching, in priority order:
 
-**Still red after 8 iterations:**
-- Update state: `status: "in-progress"`, `attempts` + 1, `last_failure` = the verifier's failure
-  list (verbatim, it is what tomorrow's run starts from).
-- Commit the partial work to `main` with `wip(ch<NN>): <what is still failing>` and push. Committing
-  is not optional — the sandbox is destroyed when you exit, and uncommitted work is lost forever.
+1. `awaiting-mac` **and** `last_failure` is set: a recorded Mac failure. Fix it, re-run the
+   cloud tier, set `last_failure` to `null`, and leave the status at `awaiting-mac`.
+2. `in-progress`: resume from `last_failure`.
+3. `pending`, the lowest number, but only if every earlier chapter is `done` or `awaiting-mac`.
+
+Stop and report if `attempts >= max_attempts_per_chapter` for the chosen chapter: set `halted: true`
+and write a `halt_reason`. Three failed runs means the plan is wrong, and a human needs to look.
+
+## 4. Do the work
+
+1. Read `plans/00-series-conventions.md`, then every `plans/<part>/00-*.md`, then the chapter plan.
+   For Part II (`mode: revise`), `00-revision.md` overrides the older plan files.
+2. **Seed the code folder** if it doesn't exist: chapter 1 of a dependent part copies its baseline
+   (`rsync -a code/part-1-end/ code/<part>/ch01-<slug>/`); chapter N copies chapter N−1. Then apply
+   **only** the plan's delta.
+3. Write the prose at `<part>/<NN>-<slug>.md` with the part's headings, in order.
+4. Apply the code delta exactly as the plan's manifest states.
+5. Write the chapter's skill(s) and update the chapter's `CLAUDE.md`.
+6. Update `<part>/README.md` so the chapter's title links to its prose.
+
+## 5. Iterate until green
+
+Run the cloud tier. Fix what it reports and run it again, up to **8 iterations**. Don't modify
+`scripts/verify.sh` or the plan to make a check pass. If you believe a check is wrong, leave it red
+and say so in your report.
+
+## 6. Land it
+
+**Green:** in `.bookbot/<part>.json` set `status: "awaiting-mac"`, `cloud_green: true`,
+`last_failure: null`, `last_run: <today>`, and release the claim. Append a line to
+`.bookbot/pending-mac/<part>.md` saying what a human should check by hand. If you are on a Mac, run
+the mac tier now and record it. If this was the part's **final chapter** and the part has a
+baseline (Part I → `code/part-1-end`, Part II → `code/part-2-end`), run
+`./scripts/promote-baseline.sh <part>` and include the baseline in the same commit. Commit as
+`<pN>/chNN: <summary>` (for example `p1/ch03: …`) and push.
+
+**Still red after 8 iterations:** set `status: "in-progress"`, `attempts` + 1, `last_failure` = the
+verifier's failure list verbatim, and release the claim. Commit as `wip(<pN>/chNN): <what's still
+failing>` and push. Committing isn't optional: an uncommitted sandbox is lost.
 
 ## Report
 
-End your run with a short summary: which chapter, what you wrote, the verifier's final state, and
-anything a human needs to decide. If you halted, say why in the first line.
+End with a short summary: part, chapter, what you wrote, the verifier's final state, and anything a
+human needs to decide. If you halted or were blocked, say so in the first line.
 
 ## Standing rules
 
-- **Never touch a later chapter's prose or code folder.** Each plan's "Out of scope" section is
-  binding.
-- **Never edit Part II** (`part-2-modular/`, `code/part-2-modular/`). It is written and shipped.
-- **Never weaken a check.** Not `verify.sh`, not the plan's acceptance criteria, not the banned-names
-  list.
+- **Never touch another part**, a later chapter, or a baseline (`code/part-1-end`, `code/part-2-end`).
+  If your part needs a baseline change, report `BLOCKED: <what Part I/II must change>` and stop.
+- **Never weaken a check**: not `verify.sh`, not a plan's acceptance criteria, not a banned-names list.
 - **Prose quality is not something the verifier can measure.** Green means structurally correct, not
-  good. Write like the Part II chapters in `part-2-modular/` — pain first, concrete numbers, honest
-  cost/benefit, no filler. Read one before you start.
-- When a chapter plan says a beat must be **honest** (Ch 4 rendering, Ch 7 tokens — "there is no
-  unit test here and here is why"), honour that. Inventing a fake test to look thorough is the worst
-  failure mode available to you.
+  good. Read the part's previous chapter, or Part II's `01-the-monolith.md` for a part's first
+  chapter, before you write. Lead with the pain and concrete numbers, keep the cost/benefit honest,
+  and skip the filler.
+- **Honesty beats coverage.** Where a plan says a beat can't be unit-tested, or a number must be
+  measured on a device, say so. A faked test, or an invented measurement, is the worst failure
+  available to you.

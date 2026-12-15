@@ -1,0 +1,48 @@
+{
+  "part": "part-7-developer-platform-engineering",
+  "starts_from": "part-2-end",
+  "mode": "write",
+  "max_attempts_per_chapter": 3,
+  "halted": false,
+  "halt_reason": null,
+  "claimed_by": null,
+  "claimed_at": null,
+  "last_run": null,
+  "chapters": {
+    "01": {
+      "status": "pending",
+      "attempts": 0,
+      "cloud_green": false,
+      "mac_green": false,
+      "last_failure": null
+    },
+    "02": {
+      "status": "pending",
+      "attempts": 0,
+      "cloud_green": false,
+      "mac_green": false,
+      "last_failure": null
+    },
+    "03": {
+      "status": "pending",
+      "attempts": 0,
+      "cloud_green": false,
+      "mac_green": false,
+      "last_failure": null
+    },
+    "04": {
+      "status": "pending",
+      "attempts": 0,
+      "cloud_green": false,
+      "mac_green": false,
+      "last_failure": null
+    },
+    "05": {
+      "status": "pending",
+      "attempts": 0,
+      "cloud_green": false,
+      "mac_green": false,
+      "last_failure": null
+    }
+  }
+}

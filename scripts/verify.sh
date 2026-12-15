@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Verify one chapter against its plan.
+# Verify one chapter of one part against its plan.
 #
-#   ./scripts/verify.sh --tier cloud 03      # everything that runs without Xcode
-#   ./scripts/verify.sh --tier mac   03      # adds build + test (needs a Mac)
+#   ./scripts/verify.sh --part part-1-application-engineering --tier cloud 03
+#   ./scripts/verify.sh --part part-3-quality-engineering     --tier mac   01
 #
+# The part's settings (baseline, headings, ledger rule, banned names) come from the fenced
+# ```verify block(s) in plans/<part>/00-*.md — read in name order, later keys win.
 # Exit 0 = green. Exit 1 = red, with every failure listed.
 set -uo pipefail
 
 TIER=cloud
-PART=part-1-architecture
+PART=part-1-application-engineering
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --tier) TIER="$2"; shift 2 ;;
@@ -16,11 +18,24 @@ while [[ $# -gt 0 ]]; do
     *) CH="$1"; shift ;;
   esac
 done
-: "${CH:?usage: verify.sh [--tier cloud|mac] [--part <dir>] <NN>}"
+: "${CH:?usage: verify.sh [--part <part>] [--tier cloud|mac] <NN>}"
 CH=$(printf '%02d' "$((10#$CH))")
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$ROOT"
+[[ -d "plans/$PART" ]] || { echo "FATAL: no plans/$PART/"; exit 1; }
+
+# ─────────────────────────────────────────── part settings
+cfg() {  # cfg <key> → value of the last `key=` line across the part's ```verify blocks
+  local f; for f in plans/"$PART"/00-*.md; do awk '/^```verify/{f=1;next} /^```/{f=0} f' "$f"; done \
+    | grep -E "^$1=" | tail -1 | cut -d= -f2-
+}
+BASELINE=$(cfg baseline)
+IFS='|' read -r -a HEADINGS <<< "$(cfg headings)"
+IFS='|' read -r -a FIRST_SKIPS <<< "$(cfg first_chapter_skips)"
+STRUCK_MIN=$(cfg struck_min); STRUCK_MIN=${STRUCK_MIN:-none}
+PART_BANNED=$(cfg banned)
+BANNED_EXEMPT=$(cfg banned_exempt)
 
 PLAN=$(ls "plans/$PART/ch$CH-"*.md 2>/dev/null | head -1)
 [[ -f "$PLAN" ]] || { echo "FATAL: no plan file for chapter $CH in plans/$PART/"; exit 1; }
@@ -32,6 +47,8 @@ PREV_PLAN=$(ls "plans/$PART/ch$PREV_N-"*.md 2>/dev/null | head -1)
 if [[ -n "$PREV_PLAN" ]]; then
   PREV_SLUG=$(basename "$PREV_PLAN" .md); PREV_SLUG=${PREV_SLUG#ch$PREV_N-}
   PREV_CODE="code/$PART/ch$PREV_N-$PREV_SLUG"
+elif [[ -n "$BASELINE" ]]; then
+  PREV_CODE="code/$BASELINE"
 else
   PREV_CODE=""
 fi
@@ -40,39 +57,50 @@ FAILURES=()
 fail() { FAILURES+=("$1"); }
 note() { printf '  %s\n' "$1"; }
 
-echo "── verify chapter $CH ($SLUG) · tier=$TIER"
+echo "── verify $PART · chapter $CH ($SLUG) · tier=$TIER"
 echo "   prose: $PROSE"
 echo "   code:  $CODE"
+[[ -n "$PREV_CODE" ]] && echo "   from:  $PREV_CODE"
 
-# ─────────────────────────────────────────── prose exists
+if [[ -n "$PREV_CODE" && ! -d "$PREV_CODE" ]]; then
+  fail "previous state missing: $PREV_CODE (a baseline is made by ./scripts/promote-baseline.sh)"
+fi
+
+# ─────────────────────────────────────────── prose
 if [[ ! -f "$PROSE" ]]; then
   fail "prose file missing: $PROSE"
 else
-  # ── template headings, in order (Ch1 has no "Where we are")
-  EXPECTED=("## The pain" "## The extraction" "## Prove it" "## Codify it" \
-            "## The ledger" "## Is this worth it yet?" "## The trap this leaves open" "## Hands-on")
-  [[ "$CH" != "01" ]] && EXPECTED=("## Where we are" "${EXPECTED[@]}")
   LAST_POS=0
-  for h in "${EXPECTED[@]}"; do
-    POS=$(grep -n -F -m1 "$h" "$PROSE" | cut -d: -f1)
-    if [[ -z "$POS" ]]; then
-      fail "prose missing heading: $h"
-    elif (( POS < LAST_POS )); then
-      fail "prose heading out of order: $h"
-    else
-      LAST_POS=$POS
+  for h in ${HEADINGS[@]+"${HEADINGS[@]}"}; do
+    [[ -z "$h" ]] && continue
+    if [[ "$CH" == "01" ]]; then
+      skip=0; for s in ${FIRST_SKIPS[@]+"${FIRST_SKIPS[@]}"}; do [[ "$s" == "$h" ]] && skip=1; done
+      (( skip )) && continue
     fi
+    POS=$(grep -n -F -m1 "## $h" "$PROSE" | cut -d: -f1)
+    if [[ -z "$POS" ]]; then fail "prose missing heading: ## $h"
+    elif (( POS < LAST_POS )); then fail "prose heading out of order: ## $h"
+    else LAST_POS=$POS; fi
   done
 
-  # ── ledger: rows retired so far must be struck through
-  WANT_STRUCK=$((10#$CH - 1))
-  GOT_STRUCK=$(grep -c '~~' "$PROSE" || true)
-  if (( GOT_STRUCK < WANT_STRUCK )); then
-    fail "ledger: expected >= $WANT_STRUCK struck-through rows, found $GOT_STRUCK"
+  case "$STRUCK_MIN" in
+    chapter)   WANT_STRUCK=$((10#$CH)) ;;
+    chapter-1) WANT_STRUCK=$((10#$CH - 1)) ;;
+    *)         WANT_STRUCK=0 ;;
+  esac
+  if (( WANT_STRUCK > 0 )); then
+    GOT_STRUCK=$(grep -c '^|.*~~' "$PROSE" || true)
+    (( GOT_STRUCK >= WANT_STRUCK )) || fail "ledger: expected >= $WANT_STRUCK struck-through rows, found $GOT_STRUCK"
   fi
 fi
 
 # ─────────────────────────────────────────── code folder + manifest
+list_files() {  # every file under $1, minus generated artifacts and OS clutter
+  ( cd "$1" && find . \( -name .DS_Store -o -name '*.xcodeproj' -o -name xcuserdata -o -name .build \
+      -o -name .swiftpm -o -name DerivedData -o -name build -o -name __pycache__ \) -prune -o -type f -print \
+    | sed 's|^\./||' | LC_ALL=C sort )
+}
+
 if [[ ! -d "$CODE" ]]; then
   fail "code folder missing: $CODE"
 else
@@ -90,15 +118,9 @@ else
     done <<< "$MAN"
   fi
 
-  # ── continuity: the file-level delta against the previous chapter must equal the manifest.
-  #    `+` / `-` must match exactly. `~` (modified) is enforced once a plan declares any `~` line;
-  #    plans not yet sharpened get the undeclared modifications listed as a note instead.
+  # ── continuity: the file-level delta against the previous state must equal the manifest.
+  #    `+` / `-` must match exactly. `~` is enforced once a plan declares any `~` line.
   if [[ -n "$PREV_CODE" && -d "$PREV_CODE" && -n "$MAN" ]]; then
-    list_files() {  # every file under $1, minus generated artifacts and OS clutter
-      ( cd "$1" && find . \( -name .DS_Store -o -name '*.xcodeproj' -o -name xcuserdata -o -name .build \
-          -o -name .swiftpm -o -name DerivedData -o -name build \) -prune -o -type f -print \
-        | sed 's|^\./||' | LC_ALL=C sort )
-    }
     manifest_paths() {  # $1 = sign, $2 = folder a directory entry expands against
       echo "$MAN" | while read -r sign path; do
         [[ "$sign" == "$1" && -n "${path:-}" ]] || continue
@@ -117,7 +139,7 @@ else
     manifest_paths -  "$PREV_CODE" > "$TMP/want_removed"
     manifest_paths \~ "$CODE"      > "$TMP/want_modified"
 
-    note "continuity vs ch$PREV_N: $(grep -c . "$TMP/added") added, $(grep -c . "$TMP/removed") removed, $(grep -c . "$TMP/modified") modified"
+    note "continuity vs $PREV_CODE: $(grep -c . "$TMP/added") added, $(grep -c . "$TMP/removed") removed, $(grep -c . "$TMP/modified") modified"
     for kind in added removed modified; do
       if [[ "$kind" == modified && ! -s "$TMP/want_modified" ]]; then
         [[ -s "$TMP/modified" ]] && note "  modified (plan declares no ~ lines, not enforced): $(tr '\n' ' ' < "$TMP/modified")"
@@ -147,23 +169,19 @@ else
     SYNTAX_ERRS=0
     while IFS= read -r f; do
       swiftc -parse "$f" >/dev/null 2>&1 || { fail "swift syntax error: $f"; SYNTAX_ERRS=$((SYNTAX_ERRS+1)); }
-    done < <(find "$CODE" -name '*.swift')
+    done < <(find "$CODE" -name '*.swift' -not -path '*/.build/*')
     note "swiftc -parse: $SYNTAX_ERRS error(s)"
   else
     note "swiftc not present — syntax check skipped"
   fi
 fi
 
-# ─────────────────────────────────────────── banned names (conventions glossary)
-BANNED='iTunesSearchApp|NetworkManager|APIService|MainCoordinator|NavigationManager|ObservableObject|UIViewController|pushViewController|Package\.swift|CompositionRoot|AppFactory|AppInterfaces'
+# ─────────────────────────────────────────── banned names (series glossary + part glossary)
+SERIES_BANNED='iTunesSearchApp|NetworkManager|APIService|MainCoordinator|NavigationManager|ObservableObject|UIViewController|pushViewController'
+BANNED="$SERIES_BANNED${PART_BANNED:+|$PART_BANNED}"
 HITS=$(grep -rnE "$BANNED" "$PROSE" "$CODE" 2>/dev/null | grep -v 'SKILL.md' || true)
-if [[ -n "$HITS" ]]; then
-  # Ch8 gets exactly one UIKit sidebar mention
-  if [[ "$CH" == "08" ]]; then
-    HITS=$(echo "$HITS" | grep -vE 'UIViewController|Coordinator' || true)
-  fi
-  [[ -n "$HITS" ]] && { fail "banned names found:"; echo "$HITS" | head -10; }
-fi
+[[ -n "$HITS" && -n "$BANNED_EXEMPT" ]] && HITS=$(echo "$HITS" | grep -vE "$BANNED_EXEMPT" || true)
+[[ -n "$HITS" ]] && { fail "banned names found ($(echo "$HITS" | wc -l | tr -d ' ') hits)"; echo "$HITS" | head -10; }
 
 # ─────────────────────────────────────────── markdown links resolve
 if [[ -f "$PROSE" ]] && command -v python3 >/dev/null 2>&1; then
@@ -186,7 +204,6 @@ while read -r skill; do
   [[ -z "$skill" ]] && continue
   SK="$CODE/.claude/skills/$skill/SKILL.md"
   [[ -f "$SK" ]] || { fail "skill missing: $SK"; continue; }
-  # ── the skill format (00-conventions.md): frontmatter, then the two fixed sections, in order
   [[ "$(head -1 "$SK")" == "---" ]] || fail "skill $skill: must open with YAML frontmatter"
   grep -qx "name: $skill" "$SK"   || fail "skill $skill: frontmatter needs 'name: $skill'"
   grep -q '^description: ' "$SK"  || fail "skill $skill: frontmatter needs a description"
@@ -197,31 +214,39 @@ while read -r skill; do
     elif (( POS < LAST_POS )); then fail "skill $skill: heading out of order: $h"
     else LAST_POS=$POS; fi
   done
-  # ── skills are portable: no project names or project paths (those belong in CLAUDE.md)
   PROJECT_REFS=$(grep -nE 'Medley|`(Sources|Tests)/' "$SK" || true)
   [[ -z "$PROJECT_REFS" ]] || fail "skill $skill: must be project-agnostic, found: $(echo "$PROJECT_REFS" | head -3 | tr '\n' ' ')"
-  # ── ...and CLAUDE.md lists the skill, which is where its example in this codebase is named
   grep -q "\`$skill\`" "$CODE/CLAUDE.md" 2>/dev/null || fail "skill $skill: not listed in CLAUDE.md"
-done < <(grep -oE '^\+ \.claude/skills/[a-z-]+/SKILL\.md' "$PLAN" | sed 's|^+ \.claude/skills/||; s|/SKILL\.md$||')
+done < <(grep -oE '^\+ \.claude/skills/[a-z0-9-]+/SKILL\.md' "$PLAN" | sed 's|^+ \.claude/skills/||; s|/SKILL\.md$||')
 
-# ─────────────────────────────────────────── mac tier
-if [[ "$TIER" == "mac" ]]; then
+# ─────────────────────────────────────────── mac tier: build + test
+if [[ "$TIER" == "mac" && -d "$CODE" ]]; then
+  LOGDIR="${TMPDIR:-/tmp}/medley-verify"; mkdir -p "$LOGDIR"
   if ! command -v xcodebuild >/dev/null 2>&1; then
     fail "tier=mac requested but xcodebuild is not available"
   else
-    ( cd "$CODE" && command -v xcodegen >/dev/null 2>&1 && xcodegen generate >/dev/null 2>&1 ) \
-      || fail "xcodegen generate failed in $CODE"
-    DEST='generic/platform=iOS Simulator'
-    ( cd "$CODE" && xcodebuild -project Medley.xcodeproj -scheme Medley -destination "$DEST" build >/tmp/medley-build.log 2>&1 ) \
-      || fail "xcodebuild build failed (see /tmp/medley-build.log)"
-    # Pick by UDID: names repeat across runtimes, and a name regex drags in trailing spaces.
-    SIM=$(xcrun simctl list devices available | grep -E '^ +iPhone ' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
-    if [[ -n "$SIM" ]]; then
-      ( cd "$CODE" && xcodebuild -project Medley.xcodeproj -scheme Medley \
-          -destination "platform=iOS Simulator,id=$SIM" test >/tmp/medley-test.log 2>&1 ) \
-        || fail "xcodebuild test failed (see /tmp/medley-test.log)"
+    if [[ -f "$CODE/project.yml" ]]; then
+      ( cd "$CODE" && command -v xcodegen >/dev/null 2>&1 && xcodegen generate >/dev/null 2>&1 ) \
+        || fail "xcodegen generate failed in $CODE"
+    fi
+    PROJ=$(cd "$CODE" && ls -d *.xcodeproj 2>/dev/null | head -1)
+    if [[ -z "$PROJ" ]]; then
+      fail "no Xcode project in $CODE (neither project.yml nor a committed .xcodeproj)"
     else
-      fail "no iOS simulator available to run tests"
+      SCHEME=${PROJ%.xcodeproj}
+      ( cd "$CODE" && xcodebuild -project "$PROJ" -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' build >"$LOGDIR/build.log" 2>&1 ) \
+        || fail "xcodebuild build failed (see $LOGDIR/build.log)"
+      # Pick by UDID: names repeat across runtimes.
+      SIM=$(xcrun simctl list devices available | grep -E '^ +iPhone ' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
+      if [[ -n "$SIM" ]]; then
+        ( cd "$CODE" && xcodebuild -project "$PROJ" -scheme "$SCHEME" \
+            -destination "platform=iOS Simulator,id=$SIM" test >"$LOGDIR/test.log" 2>&1 ) \
+          || fail "xcodebuild test failed (see $LOGDIR/test.log)"
+        RESULT=$(grep -E 'Test run with [0-9]+ tests' "$LOGDIR/test.log" | tail -1)
+        [[ -n "$RESULT" ]] && note "${RESULT#*✔ }"
+      else
+        fail "no iOS simulator available to run tests"
+      fi
     fi
   fi
 fi
@@ -229,9 +254,9 @@ fi
 # ─────────────────────────────────────────── report
 echo
 if (( ${#FAILURES[@]} == 0 )); then
-  echo "✅ chapter $CH tier=$TIER GREEN"
+  echo "✅ $PART ch$CH tier=$TIER GREEN"
   exit 0
 fi
-echo "❌ chapter $CH tier=$TIER RED — ${#FAILURES[@]} failure(s):"
+echo "❌ $PART ch$CH tier=$TIER RED — ${#FAILURES[@]} failure(s):"
 printf '  • %s\n' "${FAILURES[@]}"
 exit 1

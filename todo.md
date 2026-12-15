@@ -1,41 +1,29 @@
 # TODO
 
-## Done — new-repo setup
+## The eight-part restructure (2026-12-15)
 
-Rebuilt from `the-modular-ios-playbook` as a blueprint: structure, conventions, and roadmap
-carried forward; git history and half-migrated state left behind.
+The four-part, ten-chapter-Part-I plan was replaced by the eight-part blueprint in
+`SERIES-ROADMAP.md`. The old state is tagged `archive/four-part-v1` (old Part I Ch 1–6 prose and
+code, the four-part roadmap). Part I is being **rewritten from scratch** under the new plan.
 
-- [x] **Series structure** — one book, four parts (`SERIES-ROADMAP.md`).
-- [x] **Series title** — "The iOS Engineering Playbook" (Part II keeps "The Modular iOS Playbook").
-- [x] **One carried app** — Medley, a media-discovery startup.
-- [x] **House style** — chapter titles as `[Technical Concept] — [Engineering Law]`; pain-first
-      openings; tools quarantined in swappable sidebars; per-part signature payoff
-      (skills → modules → automations → decision records).
-- [x] **Runnable code per chapter** — `code/part-N-*/chNN-*/`, XcodeGen/SwiftPM, scorecards
-      (see `code/README.md`).
-- [x] **Reference docs** — `SERIES-ROADMAP.md`, `EDITORIAL-MEMO.md`, `DESIGN-SYSTEM.md`
-      (the Part I outline now lives in `part-1-architecture/README.md`).
-- [x] **Chapter numbering** — restarts per part.
-- [x] **Part II ported** — 8 chapters + code, copied verbatim.
-- [x] **Medley skeleton** — `code/part-1-architecture/ch01-the-prototype/`.
+- [x] Archive tag, folder restructure (8 parts), Part II renamed to `part-2-software-architecture`.
+- [x] Series conventions, Part I conventions with the **part-1-end contract**, and plans for all 44
+      chapters (Part II as a revision contract).
+- [x] Multi-part tooling: `verify.sh --part`, per-part `.bookbot/<part>.json`, claims in
+      `BOOKBOT.md`, `promote-baseline.sh`, `bookbot-status.sh`.
+- [ ] **Part I, Ch 1–7** (everything else waits on `code/part-1-end`).
+- [ ] Promote `code/part-1-end`, which unblocks Parts II, III, IV, V, VI, VIII in parallel.
+- [ ] Part II revision onto `part-1-end`, then promote `code/part-2-end`, which unblocks Part VII.
 
-### Decisions taken
+## Decisions taken
 
-- **No Hugo, no site.** Plain markdown read on GitHub — one file per chapter, one runnable project
-  per chapter. The old repo's Hugo/hugo-book/GitHub Pages setup was deliberately dropped.
-- **Prose and code separate**, so `diff -r` between two chapter code folders shows exactly that
-  chapter's delta and nothing else.
-- **`Medley` from day one** for new code (Part I onward).
-
-## Open
-
-- [ ] **Rename `iTunesSearchApp` → `Medley` across Part II.** Prose in `part-2-modular/*.md` and
-      all eight code end states. The canonical naming glossary is in
-      `plans/part-2-modular/00-conventions.md`; the continuity contract means the rename must be
-      applied uniformly so chapter-to-chapter diffs stay clean.
-- [x] **Create the GitHub repo** `mobiledge/ios-engineering-playbook`, then add the remote and push.
-
-## First writing task
-
-- [ ] Draft **Part I, Chapter 1 — The Prototype** (*Structure must earn its place.*), one chapter
-      at a time. Outline: `part-1-architecture/README.md`.
+- **No Hugo, no site.** Plain markdown read on GitHub, with one file per chapter and one runnable
+  project per chapter.
+- **Prose and code separate**, so `diff -r` between neighbouring code folders shows exactly one
+  chapter's delta.
+- **All agents commit to `main`**, one claimed part per agent, one state file per part.
+- **Dependent parts are parallel timelines** from the same baseline. They never depend on each
+  other's code.
+- **Local servers are Python 3 standard library only** (Parts IV and VI).
+- **Part I Ch 1–6 commit the `.xcodeproj`** (folder-synchronized groups, so adding a file needs no
+  project edit), and Ch 7 replaces it with XcodeGen.
