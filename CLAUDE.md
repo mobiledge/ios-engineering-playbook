@@ -43,3 +43,11 @@ own 8-heading refactor template):
   under `Tools/` listening on `127.0.0.1`, configured via `Config/Debug.xcconfig`.
 - **Portable skills:** `.claude/skills/<name>/SKILL.md` uses YAML frontmatter (`name`, `description`)
   plus `## Best practices` and `## Acceptance checks`, with zero app-specific names or file paths.
+
+## Commit Attribution
+
+When an AI assistant authors or substantially co-authors a commit, include a `Co-Authored-By:`
+trailer so attribution is clear in git history and GitHub:
+
+- Gemini: `Co-Authored-By: Gemini <176961590+gemini-code-assist[bot]@users.noreply.github.com>`
+- Claude: `Co-Authored-By: Claude <noreply@anthropic.com>`
