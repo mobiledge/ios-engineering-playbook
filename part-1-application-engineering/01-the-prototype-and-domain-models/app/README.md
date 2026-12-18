@@ -13,8 +13,8 @@ saved from Apple's live API. Read the chapter:
 
 ```text
 ch01-the-prototype-and-domain-models/
-├── CLAUDE.md                       # two laws; lists the first skill
-├── .claude/skills/
+├── AGENTS.md                       # two laws; lists the first skill
+├── .agents/skills/
 │   └── add-model/SKILL.md          # model + fixtures + decoding tests, shipped together
 ├── Medley.xcodeproj                # committed; folder-synchronized groups (Chapter 7 replaces it)
 ├── Sources/

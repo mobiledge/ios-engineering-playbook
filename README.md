@@ -41,7 +41,7 @@ runnable code:
 - `part-N-<discipline>/NN-<slug>/app/`: runnable Xcode/XcodeGen project (Parts I & II).
 - `part-N-<discipline>/NN-<slug>/{starter,final}/`: vulnerable starter and hardened final projects
   (Parts III–VIII). Run `diff -r starter final` inside any chapter folder to see its exact fix.
-- [`CLAUDE.md`](CLAUDE.md): concise house style and authoring conventions for all eight parts.
+- [`AGENTS.md`](AGENTS.md): concise house style and authoring conventions for all eight parts.
 
 ### Building a chapter
 

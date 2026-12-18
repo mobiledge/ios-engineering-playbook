@@ -23,7 +23,7 @@ own 8-heading refactor template):
 3. `## The fix` (`## The extraction` in Part I) — concept and implementation in the order built.
 4. `## Prove it` — tests, reproductions, traces, or real-device procedures. **Never fake a test or
    invent a measurement**; state Simulator limits honestly.
-5. `## Codify it` — project law in `CLAUDE.md` + portable skill in `.claude/skills/<name>/SKILL.md`.
+5. `## Codify it` — project law in `AGENTS.md` + portable skill in `.agents/skills/<name>/SKILL.md`.
 6. `## The scoreboard` (`## The ledger` in Part I) — running table updated by this chapter.
 7. `## Is this worth it yet?` — honest costs and trade-offs.
 8. `## The trap this leaves open` — next problem or boundary of this technique.
@@ -41,7 +41,7 @@ own 8-heading refactor template):
   chapter code must run without them.
 - **Local servers:** Where a chapter needs a backend, ship a zero-dependency Python 3 stdlib server
   under `Tools/` listening on `127.0.0.1`, configured via `Config/Debug.xcconfig`.
-- **Portable skills:** `.claude/skills/<name>/SKILL.md` uses YAML frontmatter (`name`, `description`)
+- **Portable skills:** `.agents/skills/<name>/SKILL.md` uses YAML frontmatter (`name`, `description`)
   plus `## Best practices` and `## Acceptance checks`, with zero app-specific names or file paths.
 
 ## Commit Attribution

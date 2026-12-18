@@ -180,8 +180,8 @@ Running `make test` in `final/` on `arm64-apple-ios17.0-simulator`:
 
 The chapter distills these rules into two artifacts inside [`final/`](final/):
 
-- **Project law** in [`final/CLAUDE.md`](final/CLAUDE.md): *Secrets belong to hardware, not property lists* — no credentials in `UserDefaults`, mandatory `*ThisDeviceOnly` Keychain accessibility keyed by `(service, accountID)`, per-account cache isolation, and biometric gating on sensitive reveals.
-- **Portable skill** in [`final/.claude/skills/store-secret/SKILL.md`](final/.claude/skills/store-secret/SKILL.md): project-agnostic rules and acceptance checks for moving any iOS credential into Keychain safely.
+- **Project law** in [`final/AGENTS.md`](final/AGENTS.md): *Secrets belong to hardware, not property lists* — no credentials in `UserDefaults`, mandatory `*ThisDeviceOnly` Keychain accessibility keyed by `(service, accountID)`, per-account cache isolation, and biometric gating on sensitive reveals.
+- **Portable skill** in [`final/.agents/skills/store-secret/SKILL.md`](final/.agents/skills/store-secret/SKILL.md): project-agnostic rules and acceptance checks for moving any iOS credential into Keychain safely.
 
 ## The scoreboard
 

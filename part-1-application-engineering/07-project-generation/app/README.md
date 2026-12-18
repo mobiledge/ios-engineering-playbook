@@ -15,7 +15,7 @@ The end of Part I: an accessible, tested MVVM-C monolith generated from `project
 ```text
 ch07-project-generation/
 ├── project.yml  Config/{Base,Debug,Release}.xcconfig  Supporting/Info.plist  Makefile  .xcode-version
-├── CLAUDE.md                     # ten laws
+├── AGENTS.md                     # ten laws
 ├── Sources/
 │   ├── App/                      # MedleyApp (composition), RootView (tabs), AppCoordinator, Destination, DeepLink
 │   ├── Features/
