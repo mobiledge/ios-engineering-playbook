@@ -15,16 +15,17 @@ the discipline you need today:
 
 ## The parts
 
-| Part | Discipline | Format | Chapters | Outcome |
-|---|---|---|---|---|
-| **I** | [Application Engineering](part-1-application-engineering/README.md) | Progressive (`ch01` → `ch07`) | 7 | Accessible, tested MVVM-C SwiftUI app |
-| **II** | [Software Architecture](part-2-software-architecture/README.md) | Progressive (`ch01` → `ch08`) | 8 | Compiler-enforced SwiftPM modules |
-| **III** | [Quality Engineering](part-3-quality-engineering/README.md) | Standalone labs (`starter/` → `final/`) | 5 | Automated unit, contract, snapshot & UI gates |
-| **IV** | [Security Engineering](part-4-security-engineering/README.md) | Standalone labs (`starter/` → `final/`) | 5 | Hardened auth, Keychain, attestation & privacy |
-| **V** | [Performance Engineering](part-5-performance-engineering/README.md) | Standalone labs (`starter/` → `final/`) | 5 | Profiled launch, frame, memory & energy budgets |
-| **VI** | [Reliability Engineering](part-6-reliability-engineering/README.md) | Standalone labs (`starter/` → `final/`) | 5 | Offline-first, skew-safe, observable client |
-| **VII** | [Developer Platform Engineering](part-7-developer-platform-engineering/README.md) | Standalone labs (`starter/` → `final/`) | 5 | Fast, cached, automated build & release pipeline |
-| **VIII** | [Product Engineering](part-8-product-engineering/README.md) | Standalone labs (`starter/` → `final/`) | 4 | Typed analytics, flags, experiments & records |
+<pre>
+<b>The iOS Engineering Playbook</b>
+├── <b>Part I</b>    · <a href="part-1-application-engineering/README.md">Application Engineering</a>          (7 ch · progressive)
+├── <b>Part II</b>   · <a href="part-2-software-architecture/README.md">Software Architecture</a>            (8 ch · progressive)
+├── <b>Part III</b>  · <a href="part-3-quality-engineering/README.md">Quality Engineering</a>              (5 ch · standalone labs)
+├── <b>Part IV</b>   · <a href="part-4-security-engineering/README.md">Security Engineering</a>             (5 ch · standalone labs)
+├── <b>Part V</b>    · <a href="part-5-performance-engineering/README.md">Performance Engineering</a>          (5 ch · standalone labs)
+├── <b>Part VI</b>   · <a href="part-6-reliability-engineering/README.md">Reliability Engineering</a>          (5 ch · standalone labs)
+├── <b>Part VII</b>  · <a href="part-7-developer-platform-engineering/README.md">Developer Platform Engineering</a>   (5 ch · standalone labs)
+└── <b>Part VIII</b> · <a href="part-8-product-engineering/README.md">Product Engineering</a>              (4 ch · standalone labs)
+</pre>
 
 Forty-four chapters in all. Every chapter title follows one house style, **[Technical Concept] —
 [Engineering Law]**: the title says *what you learn*, and the italic law says *why it matters* and

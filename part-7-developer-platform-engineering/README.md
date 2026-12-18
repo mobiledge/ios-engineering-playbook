@@ -11,8 +11,11 @@ the [series overview](../README.md).
 
 ## Chapters in this part
 
-1. **Engineering Metrics & Build Anatomy** — *What isn't measured won't get faster.*
-2. **Test Impact Analysis** — *A change pays only for what it touches.*
-3. **Build Caching** — *Repeated work should happen once.*
-4. **Continuous Delivery & Phased Rollouts** — *Anything shipped more than once must ship itself — and halt itself.*
-5. **Platform Engineering & Incremental Migrations** — *Your engineers are users too — and big rewrites fail on the calendar.*
+<pre>
+<b><a href="../README.md">The iOS Engineering Playbook</a> / Part VII · Developer Platform Engineering</b>
+├── 01 · Engineering Metrics &amp; Build Anatomy            — <em>What isn't measured won't get faster.</em> (planned)
+├── 02 · Test Impact Analysis                           — <em>A change pays only for what it touches.</em> (planned)
+├── 03 · Build Caching                                  — <em>Repeated work should happen once.</em> (planned)
+├── 04 · Continuous Delivery &amp; Phased Rollouts          — <em>Anything shipped more than once must ship itself — and halt itself.</em> (planned)
+└── 05 · Platform Engineering &amp; Incremental Migrations  — <em>Your engineers are users too — and big rewrites fail on the calendar.</em> (planned)
+</pre>

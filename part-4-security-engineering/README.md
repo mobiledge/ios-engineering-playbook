@@ -8,8 +8,11 @@ This is **Part IV** of an eight-part book. For all eight disciplines, see the [s
 
 ## Chapters in this part
 
-1. **Threat Modeling the Client** — *You cannot defend against an attacker you haven't named.* *(planned)*
-2. **[Keychain & Secure Enclave](02-keychain-and-secure-enclave/)** — *Secrets belong to hardware, not property lists.*
-3. **Authentication & Token Lifecycles** — *A token refresh race is an outage in disguise.* *(planned)*
-4. **Network Trust & App Attest** — *HTTPS proves transport, not client integrity — and the client is never the authority.* *(planned)*
-5. **Privacy by Design** — *The safest user data is the data you never collect.* *(planned)*
+<pre>
+<b><a href="../README.md">The iOS Engineering Playbook</a> / Part IV · Security Engineering</b>
+├── 01 · Threat Modeling the Client          — <em>You cannot defend against an attacker you haven't named.</em> (planned)
+├── 02 · <a href="02-keychain-and-secure-enclave/">Keychain &amp; Secure Enclave</a>           — <em>Secrets belong to hardware, not property lists.</em>
+├── 03 · Authentication &amp; Token Lifecycles   — <em>A token refresh race is an outage in disguise.</em> (planned)
+├── 04 · Network Trust &amp; App Attest          — <em>HTTPS proves transport, not client integrity — and the client is never the authority.</em> (planned)
+└── 05 · Privacy by Design                   — <em>The safest user data is the data you never collect.</em> (planned)
+</pre>

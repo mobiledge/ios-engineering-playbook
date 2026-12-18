@@ -11,7 +11,10 @@ the [series overview](../README.md).
 
 ## Chapters in this part
 
-1. **Product Analytics & Typed Events** — *Every important question needs an answer before it is asked.*
-2. **Feature Flags & Safe Launches** — *Every launch needs an undo.*
-3. **Experimentation & A/B Testing** — *Opinions are hypotheses until tested.*
-4. **Decision Records & Pruning** — *A decision without a record repeats itself, and dead flags rot faster than new features.*
+<pre>
+<b><a href="../README.md">The iOS Engineering Playbook</a> / Part VIII · Product Engineering</b>
+├── 01 · Product Analytics &amp; Typed Events    — <em>Every important question needs an answer before it is asked.</em> (planned)
+├── 02 · Feature Flags &amp; Safe Launches       — <em>Every launch needs an undo.</em> (planned)
+├── 03 · Experimentation &amp; A/B Testing       — <em>Opinions are hypotheses until tested.</em> (planned)
+└── 04 · Decision Records &amp; Pruning          — <em>A decision without a record repeats itself, and dead flags rot faster than new features.</em> (planned)
+</pre>

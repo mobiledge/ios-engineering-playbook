@@ -11,10 +11,13 @@ the [series overview](../README.md).
 
 ## Chapters in this part
 
-1. **The Prototype & Domain Models** — *Structure must earn its place; data becomes a type the moment it enters the app.*
-2. **Networking & Contracts** — *The network hides behind a contract.*
-3. **Views & View Models** — *A view renders what it is given, and nothing else.*
-4. **Coordinators & Cross-Cutting Services** — *A screen never decides where to go next; depend on what you need, not who provides it.*
-5. **Design Tokens & Intentional Reuse** — *A value used twice is a token; duplication is cheaper than the wrong abstraction.*
-6. **Accessibility & Localization** — *Your UI isn't finished until it survives VoiceOver, AX5, and RTL.*
-7. **Project Generation** — *If it isn't in a text file, it isn't under control.*
+<pre>
+<b><a href="../README.md">The iOS Engineering Playbook</a> / Part I · Application Engineering</b>
+├── 01 · <a href="01-the-prototype-and-domain-models/app/">The Prototype &amp; Domain Models</a>        — <em>Structure must earn its place; data becomes a type the moment it enters the app.</em> (code only)
+├── 02 · Networking &amp; Contracts               — <em>The network hides behind a contract.</em> (planned)
+├── 03 · Views &amp; View Models                  — <em>A view renders what it is given, and nothing else.</em> (planned)
+├── 04 · Coordinators &amp; Cross-Cutting Services — <em>A screen never decides where to go next; depend on what you need, not who provides it.</em> (planned)
+├── 05 · Design Tokens &amp; Intentional Reuse    — <em>A value used twice is a token; duplication is cheaper than the wrong abstraction.</em> (planned)
+├── 06 · Accessibility &amp; Localization         — <em>Your UI isn't finished until it survives VoiceOver, AX5, and RTL.</em> (planned)
+└── 07 · <a href="07-project-generation/app/">Project Generation</a>                   — <em>If it isn't in a text file, it isn't under control.</em> (code only)
+</pre>

@@ -11,8 +11,11 @@ the [series overview](../README.md).
 
 ## Chapters in this part
 
-1. **Offline-First Persistence & Caching** — *Render from disk first; treat the network as a sync channel.*
-2. **Schema Migrations & Data Recovery** — *You never get to reset a user's database.*
-3. **Network Resilience & Optimistic UI** — *User intent must survive a subway tunnel.*
-4. **Client Version Skew & Compatibility** — *Today's backend serves last year's binary.*
-5. **Observability & Crash Diagnostics** — *Production must be able to explain itself before the 1-star review arrives.*
+<pre>
+<b><a href="../README.md">The iOS Engineering Playbook</a> / Part VI · Reliability Engineering</b>
+├── 01 · Offline-First Persistence &amp; Caching     — <em>Render from disk first; treat the network as a sync channel.</em> (planned)
+├── 02 · Schema Migrations &amp; Data Recovery       — <em>You never get to reset a user's database.</em> (planned)
+├── 03 · Network Resilience &amp; Optimistic UI      — <em>User intent must survive a subway tunnel.</em> (planned)
+├── 04 · Client Version Skew &amp; Compatibility     — <em>Today's backend serves last year's binary.</em> (planned)
+└── 05 · Observability &amp; Crash Diagnostics       — <em>Production must be able to explain itself before the 1-star review arrives.</em> (planned)
+</pre>

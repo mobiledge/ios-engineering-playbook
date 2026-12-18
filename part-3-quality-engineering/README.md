@@ -11,8 +11,11 @@ the [series overview](../README.md).
 
 ## Chapters in this part
 
-1. **Behavior-Driven Unit Testing** — *Test promises, not private methods.*
-2. **Contract & Integration Testing** — *Mocks lie the moment the backend drifts.*
-3. **Snapshot & Accessibility Audits** — *Visual and inclusion regressions ship silently unless CI captures them.*
-4. **UI Automation** — *Automate the five journeys that pay the bills, not every button.*
-5. **Quality Gates & Flake Control** — *A noisy test suite is worse than no test suite.*
+<pre>
+<b><a href="../README.md">The iOS Engineering Playbook</a> / Part III · Quality Engineering</b>
+├── 01 · Behavior-Driven Unit Testing      — <em>Test promises, not private methods.</em> (planned)
+├── 02 · Contract &amp; Integration Testing    — <em>Mocks lie the moment the backend drifts.</em> (planned)
+├── 03 · Snapshot &amp; Accessibility Audits   — <em>Visual and inclusion regressions ship silently unless CI captures them.</em> (planned)
+├── 04 · UI Automation                     — <em>Automate the five journeys that pay the bills, not every button.</em> (planned)
+└── 05 · Quality Gates &amp; Flake Control     — <em>A noisy test suite is worse than no test suite.</em> (planned)
+</pre>
