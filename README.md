@@ -28,8 +28,7 @@ the discipline you need today:
 
 Forty-four chapters in all. Every chapter title follows one house style, **[Technical Concept] —
 [Engineering Law]**: the title says *what you learn*, and the italic law says *why it matters* and
-reads as a standalone code-review guideline. Execution plans for all chapters live under
-[`plans/`](plans/).
+reads as a standalone code-review guideline.
 
 ## How this repo is organized
 
@@ -39,7 +38,4 @@ Plain markdown and runnable code: no site, no build step. Read the chapters here
 - `code/part-N-<discipline>/chNN-<slug>/`: runnable Xcode/XcodeGen code for each chapter — single
   progressive snapshots in Parts I & II, or `starter/` + `final/` pairs in Parts III–VIII. See
   [`code/README.md`](code/README.md).
-- `plans/`: series conventions ([`plans/00-series-conventions.md`](plans/00-series-conventions.md))
-  and per-chapter plans.
-- `scripts/`: [`verify.sh`](scripts/verify.sh) for per-chapter structure, syntax, and Simulator
-  checks.
+- [`CLAUDE.md`](CLAUDE.md): concise house style and authoring conventions for all eight parts.

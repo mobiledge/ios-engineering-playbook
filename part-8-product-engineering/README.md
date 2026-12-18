@@ -7,8 +7,7 @@ Closes the feedback loop so engineering work produces measured product learning.
 This is **Part VIII** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
-> **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
-> [`plans/part-8-product-engineering/`](../plans/part-8-product-engineering/).
+> **Not written yet.** Chapter titles link here as each chapter lands.
 
 ## Chapters in this part
 

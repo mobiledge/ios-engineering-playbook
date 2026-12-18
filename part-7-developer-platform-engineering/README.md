@@ -7,8 +7,7 @@ Makes building, testing, releasing, and migrating iOS codebases fast and self-se
 This is **Part VII** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
-> **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
-> [`plans/part-7-developer-platform-engineering/`](../plans/part-7-developer-platform-engineering/).
+> **Not written yet.** Chapter titles link here as each chapter lands.
 
 ## Chapters in this part
 

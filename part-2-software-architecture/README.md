@@ -43,4 +43,4 @@ and ends with a runnable end state and a scorecard.
 ## Code
 
 End states live in [`code/part-2-software-architecture/`](../code/part-2-software-architecture/), one folder per chapter.
-See [`code/README.md`](../code/README.md) for build instructions and [`plans/part-2-software-architecture/`](../plans/part-2-software-architecture/) for chapter plans and conventions.
+See [`code/README.md`](../code/README.md) for build instructions.

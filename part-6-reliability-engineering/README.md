@@ -7,8 +7,7 @@ Keeps iOS apps usable across offline gaps, schema upgrades, old binaries, and pr
 This is **Part VI** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
-> **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
-> [`plans/part-6-reliability-engineering/`](../plans/part-6-reliability-engineering/).
+> **Not written yet.** Chapter titles link here as each chapter lands.
 
 ## Chapters in this part
 

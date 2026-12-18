@@ -7,8 +7,7 @@ Establishes hard runtime budgets and eliminates only the bottlenecks a trace has
 This is **Part V** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
-> **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
-> [`plans/part-5-performance-engineering/`](../plans/part-5-performance-engineering/).
+> **Not written yet.** Chapter titles link here as each chapter lands.
 
 ## Chapters in this part
 

@@ -7,8 +7,7 @@ Builds fast, trustworthy automated verification into an iOS development loop. Ea
 This is **Part III** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
-> **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
-> [`plans/part-3-quality-engineering/`](../plans/part-3-quality-engineering/).
+> **Not written yet.** Chapter titles link here as each chapter lands.
 
 ## Chapters in this part
 

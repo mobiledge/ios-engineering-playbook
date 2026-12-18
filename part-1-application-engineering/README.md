@@ -7,8 +7,7 @@ A solo founder turns a single-file SwiftUI prototype into an accessible, tested 
 This is **Part I** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
-> **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
-> [`plans/part-1-application-engineering/`](../plans/part-1-application-engineering/).
+> **Not written yet.** Chapter titles link here as each chapter lands.
 
 ## Chapters in this part
 
