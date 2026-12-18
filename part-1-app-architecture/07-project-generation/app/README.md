@@ -1,0 +1,42 @@
+# Medley — Part I, Chapter 7: Project Generation
+
+*If it isn't in a text file, it isn't under control.*
+
+The end of Part I: an accessible, tested MVVM-C monolith generated from `project.yml` and
+`Config/*.xcconfig`.
+
+> **Work in progress.** The code for this end state is built and green (64 tests in 12 suites);
+> chapter prose and Chapters 2–6 are still to come, along with the remaining Part I skills
+> (`add-route`, `add-service`, `add-design-token`, `make-accessible`, `localize-copy`, and
+> `update-project`).
+
+## What's here
+
+```text
+ch07-project-generation/
+├── project.yml  Config/{Base,Debug,Release}.xcconfig  Supporting/Info.plist  Makefile  .xcode-version
+├── AGENTS.md                     # ten laws
+├── Sources/
+│   ├── App/                      # MedleyApp (composition), RootView (tabs), AppCoordinator, Destination, DeepLink
+│   ├── Features/
+│   │   ├── Music/                # search, row, row model, track detail
+│   │   ├── Podcasts/             # same shape as Music, duplicated on purpose
+│   │   ├── Library/              # saved songs
+│   │   └── Settings/             # version, Clear Library
+│   ├── Services/                 # Logger, AnalyticsTracker, FeatureFlagProvider, LibraryStore
+│   ├── DesignSystem/             # AppColors, AppSpacing, AppRadius, AppTypography, ArtworkView, Catalog
+│   ├── Models/                   # Track, Podcast
+│   ├── Networking/               # SearchClient, ITunesAPIClient, SearchError, SearchResponse<Item>
+│   └── Resources/                # Localizable.xcstrings (en, es, ar), Assets.xcassets (BrandAccent)
+└── Tests/MedleyTests/            # 64 Swift Testing tests, no network
+```
+
+## Run it
+
+```bash
+brew install xcodegen                       # one time
+cd part-1-app-architecture/07-project-generation/app
+make bootstrap && open Medley.xcodeproj     # ⌘R
+make test                                   # 64 tests in 12 suites
+xcrun simctl openurl booted medley://track/1097861834   # deep link → "Let Down"
+```

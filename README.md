@@ -17,14 +17,14 @@ the discipline you need today:
 
 <pre>
 <b>The iOS Engineering Playbook</b>
-├── <b>Part I</b>    · <a href="part-1-application-engineering/README.md">Application Engineering</a>          (7 ch · progressive)
-├── <b>Part II</b>   · <a href="part-2-software-architecture/README.md">Software Architecture</a>            (8 ch · progressive)
-├── <b>Part III</b>  · <a href="part-3-quality-engineering/README.md">Quality Engineering</a>              (5 ch · standalone labs)
-├── <b>Part IV</b>   · <a href="part-4-security-engineering/README.md">Security Engineering</a>             (5 ch · standalone labs)
-├── <b>Part V</b>    · <a href="part-5-performance-engineering/README.md">Performance Engineering</a>          (5 ch · standalone labs)
-├── <b>Part VI</b>   · <a href="part-6-reliability-engineering/README.md">Reliability Engineering</a>          (5 ch · standalone labs)
-├── <b>Part VII</b>  · <a href="part-7-developer-platform-engineering/README.md">Developer Platform Engineering</a>   (5 ch · standalone labs)
-└── <b>Part VIII</b> · <a href="part-8-product-engineering/README.md">Product Engineering</a>              (4 ch · standalone labs)
+├── <b>Part I</b>    · <a href="part-1-app-architecture/README.md">App Architecture</a>             · Design &amp; Core App       (7 ch)
+├── <b>Part II</b>   · <a href="part-2-modularization/README.md">Modularization</a>               · Multi-Team Scaling      (8 ch)
+├── <b>Part III</b>  · <a href="part-3-testing-and-quality/README.md">Testing &amp; Quality</a>            · QA &amp; Automation         (5 ch)
+├── <b>Part IV</b>   · <a href="part-4-security-and-privacy/README.md">Security &amp; Privacy</a>           · InfoSec &amp; Legal         (5 ch)
+├── <b>Part V</b>    · <a href="part-5-performance/README.md">Performance</a>                  · Runtime &amp; Energy        (5 ch)
+├── <b>Part VI</b>   · <a href="part-6-reliability-and-observability/README.md">Reliability &amp; Observability</a>  · SRE &amp; Backend           (5 ch)
+├── <b>Part VII</b>  · <a href="part-7-mobile-devops/README.md">Mobile DevOps</a>                · CI/CD &amp; Release         (5 ch)
+└── <b>Part VIII</b> · <a href="part-8-product-and-growth/README.md">Product &amp; Growth</a>             · Product &amp; Data Science  (4 ch)
 </pre>
 
 Forty-four chapters in all. Every chapter title follows one house style, **[Technical Concept] —
