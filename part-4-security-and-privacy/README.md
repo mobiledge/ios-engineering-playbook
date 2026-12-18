@@ -1,6 +1,8 @@
 # Part IV · Security & Privacy
 
-**Format:** Standalone labs (`starter/` → `final/`) · **Partners:** InfoSec & Legal · **End state:** Hardened auth, Keychain, attestation & privacy
+*Deny by default; allow by proof.*
+
+**Format:** Standalone labs (`starter/` → `final/`) · **End state:** Hardened auth, Keychain, attestation & privacy
 
 Shifts iOS engineering from happy-path code to adversarial defense. Each chapter is an independent mini-app that starts with a quick-and-dirty vulnerable implementation (`starter/`), reproduces the flaw, builds the defense (`final/`), and proves it with automated tests.
 

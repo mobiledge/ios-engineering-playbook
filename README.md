@@ -17,14 +17,14 @@ the discipline you need today:
 
 <pre>
 <b>The iOS Engineering Playbook</b>
-├── <b>Part I</b>    · <a href="part-1-app-architecture/README.md">App Architecture</a>             · Design &amp; Core App       (7 ch)
-├── <b>Part II</b>   · <a href="part-2-modularization/README.md">Modularization</a>               · Multi-Team Scaling      (8 ch)
-├── <b>Part III</b>  · <a href="part-3-testing-and-quality/README.md">Testing &amp; Quality</a>            · QA &amp; Automation         (5 ch)
-├── <b>Part IV</b>   · <a href="part-4-security-and-privacy/README.md">Security &amp; Privacy</a>           · InfoSec &amp; Legal         (5 ch)
-├── <b>Part V</b>    · <a href="part-5-performance/README.md">Performance</a>                  · Runtime &amp; Energy        (5 ch)
-├── <b>Part VI</b>   · <a href="part-6-reliability-and-observability/README.md">Reliability &amp; Observability</a>  · SRE &amp; Backend           (5 ch)
-├── <b>Part VII</b>  · <a href="part-7-mobile-devops/README.md">Mobile DevOps</a>                · CI/CD &amp; Release         (5 ch)
-└── <b>Part VIII</b> · <a href="part-8-product-and-growth/README.md">Product &amp; Growth</a>             · Product &amp; Data Science  (4 ch)
+├── <b>Part I</b>    · <a href="part-1-app-architecture/README.md">App Architecture</a>             — <em>Structure must earn its place.</em>
+├── <b>Part II</b>   · <a href="part-2-modularization/README.md">Modularization</a>               — <em>Expose promises, never plumbing.</em>
+├── <b>Part III</b>  · <a href="part-3-testing-and-quality/README.md">Testing &amp; Quality</a>            — <em>Test outcomes, never choreography.</em>
+├── <b>Part IV</b>   · <a href="part-4-security-and-privacy/README.md">Security &amp; Privacy</a>           — <em>Deny by default; allow by proof.</em>
+├── <b>Part V</b>    · <a href="part-5-performance/README.md">Performance</a>                  — <em>Intuition lies; the profiler keeps receipts.</em>
+├── <b>Part VI</b>   · <a href="part-6-reliability-and-observability/README.md">Reliability &amp; Observability</a>  — <em>What production won't explain, one-star reviews will.</em>
+├── <b>Part VII</b>  · <a href="part-7-mobile-devops/README.md">Mobile DevOps</a>                — <em>Great engineering deserves great infrastructure.</em>
+└── <b>Part VIII</b> · <a href="part-8-product-and-growth/README.md">Product &amp; Growth</a>             — <em>Software has no inherent value. Only the problems it solves do.</em>
 </pre>
 
 Forty-four chapters in all. Every chapter title follows one house style, **[Technical Concept] —

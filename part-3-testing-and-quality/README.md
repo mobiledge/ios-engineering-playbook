@@ -1,6 +1,8 @@
 # Part III · Testing & Quality
 
-**Format:** Standalone labs (`starter/` → `final/`) · **Partners:** QA & Automation · **End state:** Automated unit, contract, snapshot & UI gates
+*Test outcomes, never choreography.*
+
+**Format:** Standalone labs (`starter/` → `final/`) · **End state:** Automated unit, contract, snapshot & UI gates
 
 Builds fast, trustworthy automated verification into an iOS development loop. Each chapter is a self-contained lab app that starts with broken or brittle test coverage (`starter/`), reproduces the gap, builds the gate (`final/`), and tracks what it catches, how long it takes, and how often it lies.
 

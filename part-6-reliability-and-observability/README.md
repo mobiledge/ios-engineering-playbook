@@ -1,6 +1,8 @@
 # Part VI · Reliability & Observability
 
-**Format:** Standalone labs (`starter/` → `final/`) · **Partners:** SRE & Backend · **End state:** Offline-first, skew-safe, observable client
+*What production won't explain, one-star reviews will.*
+
+**Format:** Standalone labs (`starter/` → `final/`) · **End state:** Offline-first, skew-safe, observable client
 
 Keeps iOS apps usable across offline gaps, schema upgrades, old binaries, and production failures. Each chapter is an isolated lab app (plus a zero-dependency local Python fault server where needed) that reproduces a failure mode (`starter/`) and survives it (`final/`).
 

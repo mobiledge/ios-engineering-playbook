@@ -1,6 +1,8 @@
 # Part II · Modularization
 
-**Format:** Progressive (`01` → `08`) · **Partners:** Multi-Team Scaling · **End state:** Compiler-enforced SwiftPM modules
+*Expose promises, never plumbing.*
+
+**Format:** Progressive (`01` → `08`) · **End state:** Compiler-enforced SwiftPM modules
 
 A growing team splits a SwiftUI monolith into SwiftPM modules — boundaries stop being
 conventions and become compiler-enforced rules. Each chapter has a runnable end state and a

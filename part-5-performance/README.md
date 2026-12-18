@@ -1,6 +1,8 @@
 # Part V · Performance
 
-**Format:** Standalone labs (`starter/` → `final/`) · **Partners:** Runtime & Energy · **End state:** Profiled launch, frame, memory & energy budgets
+*Intuition lies; the profiler keeps receipts.*
+
+**Format:** Standalone labs (`starter/` → `final/`) · **End state:** Profiled launch, frame, memory & energy budgets
 
 Establishes hard runtime budgets and eliminates only the bottlenecks a trace has proven. Each chapter is a focused lab app with a reproducible bottleneck (`starter/`) and its measured fix (`final/`).
 

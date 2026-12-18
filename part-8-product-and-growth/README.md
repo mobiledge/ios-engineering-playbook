@@ -1,6 +1,8 @@
 # Part VIII · Product & Growth
 
-**Format:** Standalone labs (`starter/` → `final/`) · **Partners:** Product & Data Science · **End state:** Typed analytics, flags, experiments & records
+*Software has no inherent value. Only the problems it solves do.*
+
+**Format:** Standalone labs (`starter/` → `final/`) · **End state:** Typed analytics, flags, experiments & records
 
 Closes the feedback loop so engineering work produces measured product learning. Each chapter is a standalone lab app (`starter/` → `final/`) covering typed analytics, feature flags, experimentation, and decision pruning without vendor lock-in.
 

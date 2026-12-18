@@ -1,6 +1,8 @@
 # Part VII · Mobile DevOps
 
-**Format:** Standalone labs (`starter/` → `final/`) · **Partners:** CI/CD & Release · **End state:** Fast, cached, automated build & release pipeline
+*Great engineering deserves great infrastructure.*
+
+**Format:** Standalone labs (`starter/` → `final/`) · **End state:** Fast, cached, automated build & release pipeline
 
 Makes building, testing, releasing, and migrating iOS codebases fast and self-service. Each chapter is a self-contained lab (shipping its own minimal SwiftPM fixture where a target graph is needed) that starts with a slow manual workflow (`starter/`) and moves an inner-loop metric (`final/`).
 

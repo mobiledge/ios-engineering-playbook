@@ -1,6 +1,8 @@
 # Part I · App Architecture
 
-**Format:** Progressive (`01` → `07`) · **Partners:** Design & Core App · **End state:** Accessible, tested MVVM-C SwiftUI app
+*Structure must earn its place.*
+
+**Format:** Progressive (`01` → `07`) · **End state:** Accessible, tested MVVM-C SwiftUI app
 
 A solo founder turns a single-file SwiftUI prototype into an accessible, tested MVVM-C monolith. Each chapter retires one row of a *responsibility ledger* (a job the one giant view was doing) and codifies its standard as a portable AI skill.
 
