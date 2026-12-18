@@ -5,7 +5,7 @@
 A solo founder turns a single-file SwiftUI prototype into an accessible, tested MVVM-C monolith. Each chapter retires one row of a *responsibility ledger* (a job the one giant view was doing) and codifies its standard as a portable AI skill. Part I's end state is a contract: six other parts start from it.
 
 This is **Part I** of an eight-part book that follows one company, Medley. For the whole arc, see
-the [Series Roadmap](../SERIES-ROADMAP.md).
+the [series overview](../README.md).
 
 > **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
 > [`plans/part-1-application-engineering/`](../plans/part-1-application-engineering/).

@@ -183,6 +183,4 @@ Each part's conventions extend this table, and may add its own banned names.
 
 The verifier reads each part's machine-readable settings from the fenced `verify` block in
 `plans/<part>/00-conventions.md`: the baseline, the required headings, the ledger rule, and the
-part's banned names. A chapter is **done** only when both tiers are green: `cloud` green →
-`awaiting-mac`, `mac` green → `done`. Pipeline state lives in `.bookbot/<part>.json`, one file per
-part, so parallel agents never edit the same file. See `BOOKBOT.md`.
+part's banned names. A chapter is **done** only when both tiers are green.

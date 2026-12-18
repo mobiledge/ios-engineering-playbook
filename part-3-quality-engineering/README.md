@@ -5,7 +5,7 @@
 Builds fast, trustworthy automated verification into Medley's development loop. Every chapter adds a gate, and the scoreboard tracks what each one catches, how long it takes, and how often it lies.
 
 This is **Part III** of an eight-part book that follows one company, Medley. For the whole arc, see
-the [Series Roadmap](../SERIES-ROADMAP.md).
+the [series overview](../README.md).
 
 > **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
 > [`plans/part-3-quality-engineering/`](../plans/part-3-quality-engineering/).

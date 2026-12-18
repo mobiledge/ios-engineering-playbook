@@ -5,7 +5,7 @@
 Keeps Medley usable across offline gaps, schema upgrades, old binaries, and production failures. Every chapter survives a failure scenario that a local fault-injection server makes reproducible.
 
 This is **Part VI** of an eight-part book that follows one company, Medley. For the whole arc, see
-the [Series Roadmap](../SERIES-ROADMAP.md).
+the [series overview](../README.md).
 
 > **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
 > [`plans/part-6-reliability-engineering/`](../plans/part-6-reliability-engineering/).

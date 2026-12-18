@@ -7,11 +7,11 @@ conventions and become compiler-enforced rules. Each chapter has a runnable end 
 scorecard.
 
 This is **Part II** of an eight-part book that follows one company, Medley. For the whole arc, see
-the [Series Roadmap](../SERIES-ROADMAP.md).
+the [series overview](../README.md).
 
 > **Revision pending.** These chapters were written against a standalone `iTunesSearchApp`
 > monolith. They are being rebased onto Part I's end state (`code/part-1-end`, the Medley MVVM-C
-> monolith); see [`plans/part-2-software-architecture/00-revision.md`](../plans/part-2-software-architecture/00-revision.md).
+> monolith); see [`plans/part-2-software-architecture/00-conventions.md`](../plans/part-2-software-architecture/00-conventions.md).
 > Until then, the code and prose here still use the old names.
 
 ## Who this part is for

@@ -37,8 +37,8 @@ follows Part II.
 
 Forty-four chapters in all. Every chapter title follows one house style, **[Technical Concept] —
 [Engineering Law]**: the title says *what you learn*, and the italic law says *why it matters* and
-reads as a standalone code-review guideline. The full chapter blueprint lives in
-[`SERIES-ROADMAP.md`](SERIES-ROADMAP.md).
+reads as a standalone code-review guideline. Execution plans for all chapters live under
+[`plans/`](plans/).
 
 > **Status:** Part I is being written from scratch under this plan. Part II is written and will be
 > rebased onto Part I's end state. The other parts have complete chapter plans and start as soon
@@ -54,7 +54,4 @@ Plain markdown and runnable code: no site, no build step. Read the chapters here
   baselines. See [`code/README.md`](code/README.md).
 - `plans/`: the execution plan for every chapter, starting with
   [`plans/00-series-conventions.md`](plans/00-series-conventions.md).
-- [`BOOKBOT.md`](BOOKBOT.md) and `.bookbot/`: the protocol and state for the chapter agents that
-  write the book in parallel, one part per agent.
-- `scripts/`: `verify.sh` (per-chapter checks), `bookbot-status.sh`, `record-mac.sh`,
-  `promote-baseline.sh`.
+- `scripts/`: `verify.sh` (per-chapter checks) and `promote-baseline.sh`.

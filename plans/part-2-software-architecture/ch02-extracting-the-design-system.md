@@ -25,8 +25,7 @@ Apply the 9-beat template from conventions:
 3. **Diagnosis**: the book's key principle — extract code with **many incoming, few outgoing**
    dependencies first. `Views/Shared` is the textbook case.
 4. **Refactor** (order): create local SwiftPM package `Packages/DesignSystem` → move
-   `Views/Shared` contents in as `DS`-prefixed tokens/components (three tiers per
-   `/DESIGN-SYSTEM.md`: Tokens → Styles → Components; reference that doc) → app imports the
+   `Views/Shared` contents in as `DS`-prefixed tokens/components (Tokens → Styles → Components) → app imports the
    package → add the `Catalog` app target rendering every token and component.
 5. **Verify**: scorecard — color-change loop 40s → ~5s via the Catalog scheme. State
    explicitly: *features unchanged — still Music + Podcasts.*
@@ -47,7 +46,7 @@ Verification-first; change only what fails:
 - Confirm the folder = ch01 sources (minus `Views/Shared`) + `Packages/DesignSystem` +
   `Catalog` target. Podcasts feature MUST be present and working.
 - Confirm `project.yml` defines schemes `iTunesSearchApp` and `Catalog`.
-- Confirm DesignSystem package matches `/DESIGN-SYSTEM.md` tiering (Tokens/, Components/) and
+- Confirm DesignSystem package uses Tokens/ and Components/ tiering and
   `DS` prefixes. Fix drift only; do not redesign.
 - Update the folder `README.md` (packages, schemes, "the trap this leaves open" = business
   logic trapped in views).

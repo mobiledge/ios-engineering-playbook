@@ -110,10 +110,10 @@ We pulled `Views/Shared` out in this order:
 1.  **Create the module.** Add a local Swift package, `Packages/DesignSystem`, alongside the app
     target rather than a second Xcode target — this keeps the boundary lightweight and lets
     Swift Package Manager, not Xcode project settings, own its dependency graph.
-2.  **Move the code, one tier at a time.** [`DESIGN-SYSTEM.md`](https://github.com/mobiledge/ios-engineering-playbook/blob/main/DESIGN-SYSTEM.md)
-    at the root of this repo lays out the general shape we're following: **Tokens** (the raw and
-    semantic values — colors, spacing, radii, type scale), **Styles** (SwiftUI's own style
-    protocols applied to tokens), and **Components** (custom views composed from styled pieces).
+2.  **Move the code, one tier at a time.** We organize the package into three conceptual tiers:
+    **Tokens** (the raw and semantic values — colors, spacing, radii, type scale), **Styles**
+    (SwiftUI's own style protocols applied to tokens), and **Components** (custom views composed
+    from styled pieces).
     Our app's shared UI never needed a custom `ButtonStyle` or `ToggleStyle` — `PrimaryButton`
     and friends were already small, self-contained views — so this extraction populates the
     Tokens and Components tiers and leaves Styles for whichever chapter first needs a custom
@@ -217,8 +217,7 @@ this chapter changes. Music and Podcasts are both still there, unmodified in beh
 
 ### A realistic design system, not just colors
 
-A design system is more than a color palette. Ours is built in the layers described in
-[`DESIGN-SYSTEM.md`](https://github.com/mobiledge/ios-engineering-playbook/blob/main/DESIGN-SYSTEM.md):
+A design system is more than a color palette. Ours is built in layered tiers:
 
 *   **Tokens** — the primitives. `DSColors` is a small semantic palette (brand, surfaces, text,
     status). `DSFont` defines a single font *design*, a fixed type *scale*, and a set of weights,

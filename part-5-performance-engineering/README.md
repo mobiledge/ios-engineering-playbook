@@ -5,7 +5,7 @@
 Establishes hard runtime budgets and eliminates only the bottlenecks a trace has proven. Every chapter moves one budget from over to within, with the measurement to show it.
 
 This is **Part V** of an eight-part book that follows one company, Medley. For the whole arc, see
-the [Series Roadmap](../SERIES-ROADMAP.md).
+the [series overview](../README.md).
 
 > **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
 > [`plans/part-5-performance-engineering/`](../plans/part-5-performance-engineering/).
