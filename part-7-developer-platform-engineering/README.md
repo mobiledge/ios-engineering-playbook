@@ -1,10 +1,10 @@
 # Part VII · Developer Platform Engineering
 
-**Starts from** `code/part-2-end` · **End state:** Fast, cached, automated build & release pipeline
+**Format:** Standalone labs (`starter/` → `final/` per chapter) · **End state:** Fast, cached, automated build & release pipeline
 
-Uses Part II's modular SwiftPM graph to make building, testing, releasing, and migrating fast and self-service. The engineers are the users, and every chapter ends with an inner-loop number moving.
+Makes building, testing, releasing, and migrating iOS codebases fast and self-service. Each chapter is a self-contained lab (shipping its own minimal SwiftPM fixture where a target graph is needed) that starts with a slow manual workflow (`starter/`) and moves an inner-loop metric (`final/`).
 
-This is **Part VII** of an eight-part book that follows one company, Medley. For the whole arc, see
+This is **Part VII** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
 > **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in

@@ -8,15 +8,12 @@ Each chapter in Part IV is a **standalone, self-contained iOS lab app** with two
 `starter/` (the quick-and-dirty vulnerable implementation) and `final/` (the hardened implementation
 plus automated tests). Every chapter isolates one client-security discipline so you can reproduce
 the vulnerability, build the defense from scratch without unrelated app boilerplate, and verify the
-fix with `diff -r starter final` and `make test`. Every reusable service seam (`TokenStore`,
-`KeychainTokenStore`, `BiometricGate`, `AuthenticatedHTTPClient`, `SessionTeardown`,
-`PinnedSessionDelegate`, `AttestationProvider`, `LogRedaction`) is shaped to drop cleanly into
-Medley (`code/part-1-end`) when integrating later.
+fix with `diff -r starter final` and `make test`.
 
 ## Machine-readable settings
 
 ```verify
-baseline=
+standalone=true
 headings=Where we are|The pain|The fix|Prove it|Codify it|The scoreboard|Is this worth it yet?|The trap this leaves open|Hands-on
 first_chapter_skips=
 struck_min=none

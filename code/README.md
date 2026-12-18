@@ -1,53 +1,44 @@
-# Code — One Runnable Project Per Chapter
+# Code — Runnable Projects Per Chapter
 
-Every chapter has exactly one folder here: the **runnable end state of that chapter**.
+Every chapter has its own folder under `code/<part>/chNN-<slug>/`. Chapter numbering restarts per
+part, and **parts have no cross-part code dependencies**.
 
 ```text
 code/
-  part-1-application-engineering/ch01-the-prototype-and-domain-models/ … ch07-project-generation/
-  part-1-end/                       ← shared baseline: a verbatim copy of Part I's last chapter
-  part-2-software-architecture/ch01-… ch08-…
-  part-2-end/                       ← modular baseline: a verbatim copy of Part II's last chapter
-  part-3-quality-engineering/ch01-… ch05-…
-  part-4-security-engineering/ …    part-5-performance-engineering/ …
-  part-6-reliability-engineering/ … part-7-developer-platform-engineering/ …
-  part-8-product-engineering/ …
+  part-1-application-engineering/ch01-… ch07-…             # progressive: chNN builds on ch(N-1)
+  part-2-software-architecture/ch01-… ch08-…               # progressive: chNN builds on ch(N-1)
+  part-3-quality-engineering/chNN-…/{starter,final}/       # standalone lab per chapter
+  part-4-security-engineering/chNN-…/{starter,final}/      # standalone lab per chapter
+  part-5-performance-engineering/chNN-…/{starter,final}/   # standalone lab per chapter
+  part-6-reliability-engineering/chNN-…/{starter,final}/   # standalone lab per chapter
+  part-7-developer-platform-engineering/chNN-…/{starter,final}/
+  part-8-product-engineering/chNN-…/{starter,final}/
 ```
 
-Chapter numbering restarts per part, which is why folders are nested by part.
+## Two formats
 
-## The continuity contract
-
-- Within a part, `chNN` = `ch(N−1)` **plus exactly the delta that chapter teaches**.
-- A dependent part's `ch01` = its baseline (`part-1-end` or `part-2-end`) plus that chapter's delta.
-- So `diff -r` between two neighbouring folders always shows one chapter's change, and nothing
-  else:
+1. **Progressive parts (Parts I & II):** `chNN` picks up where `ch(N−1)` ended, so `diff -r`
+   between neighboring folders shows one chapter's exact refactor.
+2. **Standalone lab parts (Parts III–VIII):** Each chapter is an isolated mini-app with
+   `starter/` (quick-and-dirty vulnerable/broken baseline) and `final/` (hardened solution +
+   tests). Run `diff -r starter final` to inspect the exact fix for that chapter:
 
 ```bash
-diff -r code/part-1-end code/part-5-performance-engineering/ch01-profiling-and-performance-budgets
-diff -r code/part-1-application-engineering/ch03-views-and-view-models \
-        code/part-1-application-engineering/ch04-coordinators-and-services
+diff -r code/part-4-security-engineering/ch02-keychain-and-secure-enclave/starter/Sources \
+        code/part-4-security-engineering/ch02-keychain-and-secure-enclave/final/Sources
 ```
-
-## Baselines are read-only
-
-`part-1-end/` and `part-2-end/` are produced by `./scripts/promote-baseline.sh` and are never
-edited in place. A change a dependent part needs goes into Part I (or II), and then the baseline is
-re-promoted.
 
 ## Building a chapter
 
-Part I Chapters 1–6 commit their `Medley.xcodeproj`, and Chapter 7 is where that stops (that's its
-lesson). From Chapter 7 on, and in every part built on a baseline, the project is **generated**:
-[XcodeGen](https://github.com/yonaskolb/XcodeGen) owns `project.yml`, and the `.xcodeproj` is
-gitignored.
+Projects use [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`project.yml`), and generated
+`.xcodeproj` bundles are gitignored (except Part I Ch 1–6, which intentionally commit their project
+until Ch 7 introduces XcodeGen).
 
 ```bash
-cd code/part-1-end
-make bootstrap      # xcodegen generate
-make test           # build and run the test suite on a simulator
+brew install xcodegen   # one time
+make bootstrap          # xcodegen generate
+make test               # build and run the test suite on an iOS Simulator
 ```
 
-`brew install xcodegen` if you don't have it. Each chapter folder's `README.md` names anything
-chapter-specific, such as the local servers in Parts IV and VI (`python3 Tools/<Name>/server.py`, no
-dependencies).
+Where a chapter needs a backend (e.g., auth or fault injection), it ships a zero-dependency local
+server in Python 3's standard library inside its own `Tools/` directory (`python3 Tools/<Name>/server.py`).

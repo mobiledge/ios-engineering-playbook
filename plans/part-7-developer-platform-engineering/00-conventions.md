@@ -4,24 +4,20 @@ Read `plans/00-series-conventions.md` first. This file beats a chapter plan on a
 
 ## The design in one paragraph
 
-Part II ended with twenty engineers working in a compiler-enforced SwiftPM graph. Part VII
-starts the next morning, from `code/part-2-end`. The architecture is right, and the *loop* is
-slow: a pull request takes 42 minutes to get a signal, every change rebuilds and retests
-everything, releases are a half-day ritual on one person's laptop, and migrations stall because
-nobody owns the paved road. Every chapter opens with developer pain and ends with **an inner-loop
-number moving**. The engineers are the platform's users.
+Each chapter in Part VII is a **standalone, self-contained lab** (`starter/` → `final/`) that ships
+its own minimal multi-package SwiftPM fixture where a target graph is needed. Every chapter opens
+with developer inner-loop or release pain, builds self-service platform tooling (`Platform/` +
+`scripts/`), and proves an inner-loop number moving. The engineers are the platform's users.
 
 ## Machine-readable settings
 
 ```verify
-baseline=part-2-end
+standalone=true
 headings=Where we are|The pain|The fix|Prove it|Codify it|The scoreboard|Is this worth it yet?|The trap this leaves open|Hands-on
 first_chapter_skips=
 struck_min=none
 banned=MOCK_SERVICES|iTunesSearchApp
 ```
-
-**Blocked until** `code/part-2-end` exists (the Part II revision is complete and promoted).
 
 ## The scoreboard: the inner loop
 

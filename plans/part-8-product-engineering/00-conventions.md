@@ -4,17 +4,15 @@ Read `plans/00-series-conventions.md` first. This file beats a chapter plan on a
 
 ## The design in one paragraph
 
-The morning after Part I, Medley's founder is asked by an investor which feature drives retention,
-and has no answer: Part I's `AnalyticsTracker` logs strings nobody queries. Part VIII closes the
-outer loop. Questions come before events; launches get an undo; opinions become experiments; and
-every bet is written down and pruned when it expires. The hero is the feedback loop, not any
-vendor. Every chapter ends with **a product decision made from data**. Code starts from
-`code/part-1-end`.
+Each chapter in Part VIII is a **standalone, self-contained iOS lab app** (`starter/` → `final/`)
+that closes the product feedback loop: typed analytics events, scoped feature flags with expiry,
+deterministic A/B bucketing with guardrails, and decision records with automated pruning sweeps.
+The hero is the feedback loop, not any vendor.
 
 ## Machine-readable settings
 
 ```verify
-baseline=part-1-end
+standalone=true
 headings=Where we are|The pain|The fix|Prove it|Codify it|The scoreboard|Is this worth it yet?|The trap this leaves open|Hands-on
 first_chapter_skips=
 struck_min=none

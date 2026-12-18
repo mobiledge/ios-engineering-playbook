@@ -1,10 +1,10 @@
 # Part VIII · Product Engineering
 
-**Starts from** `code/part-1-end` · **End state:** Typed analytics, flags, experiments & records
+**Format:** Standalone labs (`starter/` → `final/` per chapter) · **End state:** Typed analytics, flags, experiments & records
 
-Closes the feedback loop so that engineering work produces measured product learning. The hero is the loop, not any vendor, and every chapter ends with a product decision made from data.
+Closes the feedback loop so engineering work produces measured product learning. Each chapter is a standalone lab app (`starter/` → `final/`) covering typed analytics, feature flags, experimentation, and decision pruning without vendor lock-in.
 
-This is **Part VIII** of an eight-part book that follows one company, Medley. For the whole arc, see
+This is **Part VIII** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
 > **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in

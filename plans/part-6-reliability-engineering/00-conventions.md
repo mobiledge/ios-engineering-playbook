@@ -4,17 +4,15 @@ Read `plans/00-series-conventions.md` first. This file beats a chapter plan on a
 
 ## The design in one paragraph
 
-The morning after Part I, Medley works perfectly on the founder's Wi-Fi. Real users ride subways,
-keep last year's build, upgrade across schema changes, and hit the day the upstream API returns
-503s for an hour. Part VI keeps Medley usable through all of it: render from disk first, migrate
-data without ever resetting it, retry with discipline, stay compatible across versions, and make
-production explain itself. Code starts from `code/part-1-end`. The fault-injection server arrives in
-Ch 1.
+Each chapter in Part VI is a **standalone, self-contained iOS lab app** (`starter/` → `final/`),
+paired with a zero-dependency local Python fault-injection server where needed. Every chapter
+reproduces one production failure mode — offline launch, schema upgrades, subway network drops,
+API version skew, or silent hangs — and proves the client survives it.
 
 ## Machine-readable settings
 
 ```verify
-baseline=part-1-end
+standalone=true
 headings=Where we are|The pain|The fix|Prove it|Codify it|The scoreboard|Is this worth it yet?|The trap this leaves open|Hands-on
 first_chapter_skips=
 struck_min=none

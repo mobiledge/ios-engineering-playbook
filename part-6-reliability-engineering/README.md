@@ -1,10 +1,10 @@
 # Part VI · Reliability Engineering
 
-**Starts from** `code/part-1-end` + a local fault-injection server · **End state:** Offline-first, skew-safe, observable client
+**Format:** Standalone labs (`starter/` → `final/` per chapter) · **End state:** Offline-first, skew-safe, observable client
 
-Keeps Medley usable across offline gaps, schema upgrades, old binaries, and production failures. Every chapter survives a failure scenario that a local fault-injection server makes reproducible.
+Keeps iOS apps usable across offline gaps, schema upgrades, old binaries, and production failures. Each chapter is an isolated lab app (plus a zero-dependency local Python fault server where needed) that reproduces a failure mode (`starter/`) and survives it (`final/`).
 
-This is **Part VI** of an eight-part book that follows one company, Medley. For the whole arc, see
+This is **Part VI** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
 > **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in

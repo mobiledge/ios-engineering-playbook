@@ -4,16 +4,15 @@ Read `plans/00-series-conventions.md` first. This file beats a chapter plan on a
 
 ## The design in one paragraph
 
-The morning after Part I, Medley's App Store reviews start saying "slow". It takes a second to
-open on an older iPhone, scrolling a 50-result list stutters, it gets killed in the background
-after browsing artwork, and it warms the phone during a long search session. Part V sets **hard
-budgets** and changes nothing that a trace hasn't proven to be the bottleneck. Code starts from
-`code/part-1-end`.
+Each chapter in Part V is a **standalone, self-contained iOS lab app** (`starter/` → `final/`) that
+reproduces one concrete runtime bottleneck — slow cold launch, scroll hitches, memory growth/OOM,
+or concurrency/energy drain — sets a **hard budget**, proves the bottleneck with a trace or
+`XCTMetric`, and verifies the fix.
 
 ## Machine-readable settings
 
 ```verify
-baseline=part-1-end
+standalone=true
 headings=Where we are|The pain|The fix|Prove it|Codify it|The scoreboard|Is this worth it yet?|The trap this leaves open|Hands-on
 first_chapter_skips=
 struck_min=none

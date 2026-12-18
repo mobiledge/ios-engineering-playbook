@@ -2,9 +2,9 @@
 
 **Format:** Five standalone, self-contained iOS security labs (`starter/` → `final/` per chapter) · **End state:** Hardened auth, Keychain, attestation & privacy
 
-Shifts iOS engineering from happy-path code to adversarial defense. Each chapter is an independent mini-app that starts with a quick-and-dirty vulnerable implementation (`starter/`), reproduces the flaw, builds the defense (`final/`), and proves it with automated tests. Every reusable service seam is shaped to integrate cleanly into Medley (`code/part-1-end`) later.
+Shifts iOS engineering from happy-path code to adversarial defense. Each chapter is an independent mini-app that starts with a quick-and-dirty vulnerable implementation (`starter/`), reproduces the flaw, builds the defense (`final/`), and proves it with automated tests.
 
-This is **Part IV** of an eight-part book. For the whole arc, see the [series overview](../README.md).
+This is **Part IV** of an eight-part book. For all eight disciplines, see the [series overview](../README.md).
 
 ## Chapters in this part
 

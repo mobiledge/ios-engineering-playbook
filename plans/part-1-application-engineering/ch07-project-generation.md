@@ -7,9 +7,8 @@ Read the series and Part I conventions first. Prerequisite: `ch06-accessibility-
 ## Goal
 
 Retire ledger row 7, the last (describing the project itself). Replace the committed
-`Medley.xcodeproj` with `project.yml` (XcodeGen) plus `.xcconfig` files, so the baseline builds
-identically on every machine and CI runner from one command. Mint `update-project`. Close Part I
-and hand off `part-1-end`.
+`Medley.xcodeproj` with `project.yml` (XcodeGen) plus `.xcconfig` files, so the app builds
+identically on every machine and CI runner from one command. Mint `update-project` and close Part I.
 
 ## Start state
 
@@ -67,17 +66,14 @@ grep -q "^test:" Makefile
 grep -q "knownRegions\|- ar" project.yml
 ```
 
-Delete the committed `Medley.xcodeproj` (`git rm -r`). After promotion, this folder becomes
-`code/part-1-end`, so double-check every item of the part-1-end contract before declaring green.
+Delete the committed `Medley.xcodeproj` (`git rm -r`). Double-check every item of the Part I
+end-state contract in `00-conventions.md` before declaring green.
 
 ## Acceptance criteria
 
 **cloud**: headings and ledger (all seven rows struck); manifest and checks; skill listed.
 **mac**: `make bootstrap && make test` passes from a clean checkout; the app behaves exactly as in
 Ch 6, in all three languages.
-
-**Then**: run `./scripts/promote-baseline.sh part-1-application-engineering` and commit
-`code/part-1-end` in the same commit as the state update.
 
 ## Out of scope
 

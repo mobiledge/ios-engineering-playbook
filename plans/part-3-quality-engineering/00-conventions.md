@@ -4,17 +4,15 @@ Read `plans/00-series-conventions.md` first. This file beats a chapter plan on a
 
 ## The design in one paragraph
 
-Medley is live, and three engineers ship weekly. The morning after Part I, a release that passed
-every test breaks search for half the users: the API added a field the fixtures had never seen,
-and the tests that existed were checking the wrong things. Over five chapters the team turns
-"we have tests" into **a merge signal people trust**: behavior-level unit tests, contract tests
-against recorded payloads, snapshot and accessibility audits, five automated UI journeys, and a CI
-gate that quarantines flakes instead of retrying them. Code starts from `code/part-1-end`.
+Each chapter in Part III is a **standalone, self-contained iOS lab app** (`starter/` → `final/`).
+Over five independent chapters you turn "we have tests" into **a merge signal people trust**:
+behavior-level unit tests, contract tests against recorded payloads, snapshot and accessibility
+audits, five automated UI journeys, and a CI gate that quarantines flakes instead of retrying them.
 
 ## Machine-readable settings
 
 ```verify
-baseline=part-1-end
+standalone=true
 headings=Where we are|The pain|The fix|Prove it|Codify it|The scoreboard|Is this worth it yet?|The trap this leaves open|Hands-on
 first_chapter_skips=
 struck_min=none
@@ -26,9 +24,8 @@ this part exists to remove.
 
 ## The scoreboard
 
-Every chapter's `## The scoreboard` updates one table. Ch 1 measures the baseline on `part-1-end`,
-and every later chapter adds or improves rows. Numbers are **measured on the author's Mac** and stated
-with the hardware. Never invent one.
+Every chapter's `## The scoreboard` updates one table measuring its gate on the author's Mac
+(stated with the hardware). Never invent a number.
 
 | Gate | What it catches | Runs on | Time | Flake rate |
 |---|---|---|---|---|

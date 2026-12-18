@@ -1,18 +1,13 @@
 # Part II · Software Architecture
 
-**Starts from** `code/part-1-end` · **End state:** compiler-enforced SwiftPM modules → `code/part-2-end`
+**Format:** Progressive (`ch01` → `ch08`) · **End state:** Compiler-enforced SwiftPM modules
 
-The team grows to 20 and the monolith is split into SwiftPM modules — boundaries stop being
+A growing team splits a SwiftUI monolith into SwiftPM modules — boundaries stop being
 conventions and become compiler-enforced rules. Each chapter has a runnable end state and a
 scorecard.
 
-This is **Part II** of an eight-part book that follows one company, Medley. For the whole arc, see
+This is **Part II** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
-
-> **Revision pending.** These chapters were written against a standalone `iTunesSearchApp`
-> monolith. They are being rebased onto Part I's end state (`code/part-1-end`, the Medley MVVM-C
-> monolith); see [`plans/part-2-software-architecture/00-conventions.md`](../plans/part-2-software-architecture/00-conventions.md).
-> Until then, the code and prose here still use the old names.
 
 ## Who this part is for
 
@@ -48,7 +43,4 @@ and ends with a runnable end state and a scorecard.
 ## Code
 
 End states live in [`code/part-2-software-architecture/`](../code/part-2-software-architecture/), one folder per chapter.
-These chapters and their code still use the historical `iTunesSearchApp` target name; the rename to
-`Medley` lands with the Part II revision. See [`code/README.md`](../code/README.md) for the
-per-chapter convention and [`plans/part-2-software-architecture/`](../plans/part-2-software-architecture/) for the continuity
-contract and canonical naming glossary.
+See [`code/README.md`](../code/README.md) for build instructions and [`plans/part-2-software-architecture/`](../plans/part-2-software-architecture/) for chapter plans and conventions.

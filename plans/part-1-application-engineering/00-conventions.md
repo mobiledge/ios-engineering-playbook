@@ -6,11 +6,9 @@ this file beats the chapter plan.
 ## The design in one paragraph
 
 A solo founder builds **Medley** from a one-file SwiftUI prototype into an accessible, tested
-MVVM-C monolith in seven chapters. Each chapter retires **exactly one row** of the responsibility
-ledger and mints the skills that codify its standard. Each `code/part-1-application-engineering/chNN-*`
-folder is the runnable end state of chapter N. The last one is promoted, verbatim, to
-`code/part-1-end/`: the shared baseline that Parts II, III, IV, V, VI, and VIII all start from.
-That makes Part I's end state a **contract**; see "The part-1-end contract" below.
+MVVM-C monolith in seven progressive chapters. Each chapter retires **exactly one row** of the
+responsibility ledger and mints the skills that codify its standard. Each
+`code/part-1-application-engineering/chNN-*` folder is the runnable end state of chapter N.
 
 There are **no SwiftPM packages, repositories, use cases, or modules** in Part I: one app
 target and one test target. Anything that smells like Part II belongs in Part II.
@@ -18,7 +16,7 @@ target and one test target. Anything that smells like Part II belongs in Part II
 ## Machine-readable settings
 
 ```verify
-baseline=
+standalone=false
 headings=Where we are|The pain|The extraction|Prove it|Codify it|The ledger|Is this worth it yet?|The trap this leaves open|Hands-on
 first_chapter_skips=Where we are
 struck_min=chapter
@@ -70,7 +68,7 @@ each new skill under **Skills** with the file in this codebase to copy.
 
 ## The feature schedule
 
-| Feature | Arrives | Shape at part-1-end |
+| Feature | Arrives | Shape at Ch 7 |
 |---|---|---|
 | Music search | Ch 1 (one view) | `Sources/Features/Music/`: search screen, view model, row, row model, track detail |
 | Library (saved tracks) | Ch 4 | `Sources/Features/Library/`: screen, view model; Settings sheet in `Sources/Features/Settings/` |
@@ -102,11 +100,9 @@ committed project and replaces it with `project.yml` (XcodeGen) plus `Config/*.x
 project is gitignored from then on. The verifier's file-level continuity ignores `*.xcodeproj`, so
 each plan that touches it carries a `check` block instead.
 
-## The part-1-end contract
+## Part I end-state contract
 
-Six parts start from `code/part-1-end`. Their plans may rely on exactly what is listed here; Part I
-plans must deliver all of it by Ch 7, and nothing in this list may be renamed without updating
-every dependent part's plans in the same commit.
+Part I delivers all of the following by Chapter 7:
 
 - **Tabs and screens.** `RootView` tabs: Music (`MusicSearchView` → push `TrackDetailView`, with
   Save / Remove), Podcasts (`PodcastsView`), Library (`LibraryView` → push `TrackDetailView`; a

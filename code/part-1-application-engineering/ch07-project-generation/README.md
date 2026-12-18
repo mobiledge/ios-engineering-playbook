@@ -2,15 +2,13 @@
 
 *If it isn't in a text file, it isn't under control.*
 
-The end of Part I: an accessible, tested MVVM-C monolith. This folder is promoted verbatim to
-[`code/part-1-end`](../../part-1-end/), the shared baseline that Parts II, III, IV, V, VI, and VIII
-start from.
+The end of Part I: an accessible, tested MVVM-C monolith generated from `project.yml` and
+`Config/*.xcconfig`.
 
-> **Provisional.** This end state was built ahead of Chapters 2–6 so that the other parts can
-> start. The code meets the part-1-end contract in
-> [`plans/part-1-application-engineering/00-conventions.md`](../../../plans/part-1-application-engineering/00-conventions.md),
-> and its build and tests are green. Still to come: the chapter prose, and the skills `add-route`,
-> `add-service`, `add-design-token`, `make-accessible`, `localize-copy`, and `update-project`.
+> **Work in progress.** The code for this end state is built and green (64 tests in 12 suites);
+> chapter prose and Chapters 2–6 are still to come, along with the remaining Part I skills
+> (`add-route`, `add-service`, `add-design-token`, `make-accessible`, `localize-copy`, and
+> `update-project`).
 
 ## What's here
 

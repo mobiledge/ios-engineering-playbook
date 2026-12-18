@@ -30,7 +30,7 @@ cfg() {  # cfg <key> → value of the last `key=` line across the part's ```veri
   local f; for f in plans/"$PART"/00-*.md; do awk '/^```verify/{f=1;next} /^```/{f=0} f' "$f"; done \
     | grep -E "^$1=" | tail -1 | cut -d= -f2-
 }
-BASELINE=$(cfg baseline)
+STANDALONE=$(cfg standalone)
 IFS='|' read -r -a HEADINGS <<< "$(cfg headings)"
 IFS='|' read -r -a FIRST_SKIPS <<< "$(cfg first_chapter_skips)"
 STRUCK_MIN=$(cfg struck_min); STRUCK_MIN=${STRUCK_MIN:-none}
@@ -42,15 +42,14 @@ PLAN=$(ls "plans/$PART/ch$CH-"*.md 2>/dev/null | head -1)
 SLUG=$(basename "$PLAN" .md); SLUG=${SLUG#ch$CH-}
 PROSE="$PART/$CH-$SLUG.md"
 CODE="code/$PART/ch$CH-$SLUG"
-PREV_N=$(printf '%02d' "$((10#$CH - 1))")
-PREV_PLAN=$(ls "plans/$PART/ch$PREV_N-"*.md 2>/dev/null | head -1)
-if [[ -n "$PREV_PLAN" ]]; then
-  PREV_SLUG=$(basename "$PREV_PLAN" .md); PREV_SLUG=${PREV_SLUG#ch$PREV_N-}
-  PREV_CODE="code/$PART/ch$PREV_N-$PREV_SLUG"
-elif [[ -n "$BASELINE" ]]; then
-  PREV_CODE="code/$BASELINE"
-else
-  PREV_CODE=""
+PREV_CODE=""
+if [[ "$STANDALONE" != "true" ]]; then
+  PREV_N=$(printf '%02d' "$((10#$CH - 1))")
+  PREV_PLAN=$(ls "plans/$PART/ch$PREV_N-"*.md 2>/dev/null | head -1)
+  if [[ -n "$PREV_PLAN" ]]; then
+    PREV_SLUG=$(basename "$PREV_PLAN" .md); PREV_SLUG=${PREV_SLUG#ch$PREV_N-}
+    PREV_CODE="code/$PART/ch$PREV_N-$PREV_SLUG"
+  fi
 fi
 
 FAILURES=()
@@ -63,7 +62,7 @@ echo "   code:  $CODE"
 [[ -n "$PREV_CODE" ]] && echo "   from:  $PREV_CODE"
 
 if [[ -n "$PREV_CODE" && ! -d "$PREV_CODE" ]]; then
-  fail "previous state missing: $PREV_CODE (a baseline is made by ./scripts/promote-baseline.sh)"
+  fail "previous state missing: $PREV_CODE"
 fi
 
 # ─────────────────────────────────────────── prose
@@ -220,34 +219,44 @@ while read -r skill; do
 done < <(grep -oE '^\+ \.claude/skills/[a-z0-9-]+/SKILL\.md' "$PLAN" | sed 's|^+ \.claude/skills/||; s|/SKILL\.md$||')
 
 # ─────────────────────────────────────────── mac tier: build + test
+run_mac_project() {
+  local dir="$1"
+  if [[ -f "$dir/project.yml" ]]; then
+    ( cd "$dir" && PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" command -v xcodegen >/dev/null 2>&1 && PATH="/opt/homebrew/bin:/usr/local/bin:$PATH" xcodegen generate >/dev/null 2>&1 ) \
+      || { fail "xcodegen generate failed in $dir"; return; }
+  fi
+  local proj
+  proj=$(cd "$dir" && ls -d *.xcodeproj 2>/dev/null | head -1)
+  if [[ -z "$proj" ]]; then
+    fail "no Xcode project in $dir (neither project.yml nor a committed .xcodeproj)"
+    return
+  fi
+  local scheme=${proj%.xcodeproj}
+  ( cd "$dir" && xcodebuild -project "$proj" -scheme "$scheme" -destination 'generic/platform=iOS Simulator' build >"$LOGDIR/build.log" 2>&1 ) \
+    || { fail "xcodebuild build failed in $dir (see $LOGDIR/build.log)"; return; }
+  local sim
+  sim=$(xcrun simctl list devices available | grep -E '^ +iPhone ' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
+  if [[ -n "$sim" ]]; then
+    ( cd "$dir" && xcodebuild -project "$proj" -scheme "$scheme" \
+        -destination "platform=iOS Simulator,id=$sim" test >"$LOGDIR/test.log" 2>&1 ) \
+      || { fail "xcodebuild test failed in $dir (see $LOGDIR/test.log)"; return; }
+    local result
+    result=$(grep -E 'Test run with [0-9]+ tests' "$LOGDIR/test.log" | tail -1)
+    [[ -n "$result" ]] && note "$dir: ${result#*✔ }"
+  else
+    fail "no iOS simulator available to run tests"
+  fi
+}
+
 if [[ "$TIER" == "mac" && -d "$CODE" ]]; then
   LOGDIR="${TMPDIR:-/tmp}/medley-verify"; mkdir -p "$LOGDIR"
   if ! command -v xcodebuild >/dev/null 2>&1; then
     fail "tier=mac requested but xcodebuild is not available"
+  elif [[ "$STANDALONE" == "true" && -d "$CODE/starter" && -d "$CODE/final" ]]; then
+    run_mac_project "$CODE/starter"
+    run_mac_project "$CODE/final"
   else
-    if [[ -f "$CODE/project.yml" ]]; then
-      ( cd "$CODE" && command -v xcodegen >/dev/null 2>&1 && xcodegen generate >/dev/null 2>&1 ) \
-        || fail "xcodegen generate failed in $CODE"
-    fi
-    PROJ=$(cd "$CODE" && ls -d *.xcodeproj 2>/dev/null | head -1)
-    if [[ -z "$PROJ" ]]; then
-      fail "no Xcode project in $CODE (neither project.yml nor a committed .xcodeproj)"
-    else
-      SCHEME=${PROJ%.xcodeproj}
-      ( cd "$CODE" && xcodebuild -project "$PROJ" -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' build >"$LOGDIR/build.log" 2>&1 ) \
-        || fail "xcodebuild build failed (see $LOGDIR/build.log)"
-      # Pick by UDID: names repeat across runtimes.
-      SIM=$(xcrun simctl list devices available | grep -E '^ +iPhone ' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)
-      if [[ -n "$SIM" ]]; then
-        ( cd "$CODE" && xcodebuild -project "$PROJ" -scheme "$SCHEME" \
-            -destination "platform=iOS Simulator,id=$SIM" test >"$LOGDIR/test.log" 2>&1 ) \
-          || fail "xcodebuild test failed (see $LOGDIR/test.log)"
-        RESULT=$(grep -E 'Test run with [0-9]+ tests' "$LOGDIR/test.log" | tail -1)
-        [[ -n "$RESULT" ]] && note "${RESULT#*✔ }"
-      else
-        fail "no iOS simulator available to run tests"
-      fi
-    fi
+    run_mac_project "$CODE"
   fi
 fi
 

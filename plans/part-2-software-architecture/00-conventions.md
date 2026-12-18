@@ -1,27 +1,23 @@
-# Part II Conventions — Software Architecture (Rebased onto `part-1-end`)
+# Part II Conventions — Software Architecture
 
 Read `plans/00-series-conventions.md` first, then this file, then the chapter plan. On any
 conflict, this file beats the individual `chNN-*.md` plans.
 
 ## The design in one paragraph
 
-Part II starts from `code/part-1-end` — the Medley MVVM-C monolith that Part I produces — and
-splits it into compiler-enforced SwiftPM modules across eight chapters as the team scales to 20
+Part II is a **self-contained progressive track** (`ch01` → `ch08`) that starts from its own
+SwiftUI monolith and splits it into compiler-enforced SwiftPM modules as a team scales to 20
 engineers. Every chapter opens with a team/product event that *causes* that chapter's pain, and
-each chapter's start state equals the previous chapter's end state, verbatim. Features arrive and
-depart only as explicit plot points: Music, Podcasts, and Library already exist at `part-1-end`;
-Movies is born in Ch 5 to motivate dependency inversion; Ch 7 adds Audiobooks and retires Podcasts
-on camera as the proof the architecture works. Chapter 8's end state is promoted to
-`code/part-2-end`, which Part VII starts from.
+each chapter's start state equals the previous chapter's end state, verbatim.
 
 ## Machine-readable settings
 
 ```verify
-baseline=part-1-end
+standalone=false
 headings=Where We Are|Pain|Diagnosis|Refactor|Verify|Try It Yourself|Is This Worth It Yet?|Hands-On
 first_chapter_skips=
 struck_min=none
-banned=iTunesSearchApp|CoreUtilities|CoreDataLayer|FeatureInterfaces|iTunesSearchInterfaces|LibraryDataService|MusicSearchRouter|MainCoordinator|MOCK_SERVICES|AppRouter
+banned=CoreUtilities|CoreDataLayer|FeatureInterfaces|iTunesSearchInterfaces|LibraryDataService|MusicSearchRouter|MainCoordinator
 banned_exempt=UIViewController
 ```
 
@@ -29,7 +25,7 @@ banned_exempt=UIViewController
 
 ## The continuity contract
 
-- Chapter 1 starts from `code/part-1-end` + Ch 1's delta.
+- Chapter 1 starts from the Part II monolith (`code/part-2-software-architecture/ch01-the-monolith`).
 - For every chapter N ≥ 2, `code/part-2-software-architecture/chNN-*`'s contents = chapter N−1 +
   **exactly** the delta stated in chapter N's plan (`diff -r` shows that delta and nothing else).
 - Chapter N's prose opens by restating chapter N−1's end state (module graph + feature set) before
@@ -37,26 +33,26 @@ banned_exempt=UIViewController
 - No module, feature, protocol, or name appears without being introduced, or disappears without
   being explicitly retired.
 
-## Chapter list & rebase plan
+## Chapter list
 
-| # | Chapter | Inciting event & rebase changes from `part-1-end` |
+| # | Chapter | Inciting event & architectural focus |
 |---|---|---|
-| 1 | **The Monolith** | Code = `part-1-end` + `Packages/` (empty) + scoreboard scripts; no feature changes. Medley is already a *good* monolith (laws, skills, tests), yet squads collide in `Sources/Features/` and a color change rebuilds everything. Measure real baseline numbers on `part-1-end`. |
-| 2 | **The Design System** | Extract `Sources/DesignSystem/` (tokens, `ArtworkView`, `Catalog`) into `Packages/DesignSystem` plus a `Catalog` app target. Part I already has tokens, so the pain is *the rule exists and is still broken*: a feature reaches past tokens and review missed it. |
-| 3 | **Domain and Infrastructure** | `Track`, `Podcast`, and repository protocols move to `Packages/Domain`; `ITunesAPIClient` and stores move to `Packages/Infrastructure`. Library already exists, so the inciting event is the first business rule (free-tier library limit + de-duplication) trapped in a view model. `SearchClient` → `MediaSearchRepository`, `LibraryStore` → `LibraryRepository` (explicitly renamed on camera). |
-| 4 | **Vertical Slicing** | `Sources/Features/{Music,Podcasts,Library}` → `FeatureMusicSearch`, `FeaturePodcasts`, `FeatureLibrary` (+ `FeatureLibraryDemo`). Settings folds into `FeatureLibrary`. |
-| 5 | **Dependency Inversion** | Movies arrives as `FeatureMovies` (owns `MoviesScreen` + `MovieDetailScreen`); `AppInterfaces` introduces `<Feature>Router` protocols (`LibraryRouter`, etc.), implemented by Part I's `AppCoordinator` in the app target. |
-| 6 | **The Composition Root** | Part I's `MedleyApp.init` has grown into an implicit 60-line composition root across packages. Extract `AppFactory` into `Sources/App/CompositionRoot/`; `AppCoordinator` keeps its name and Part I's service seams (`Logger`, `AnalyticsTracker`, `FeatureFlagProvider`) are wired here. |
+| 1 | **The Monolith** | A single-target SwiftUI monolith (`ch01-the-monolith`). Measure baseline build/edit times and show why squads collide when boundaries aren't compiler-enforced. |
+| 2 | **The Design System** | Extract shared UI tokens and components into `Packages/DesignSystem` plus a `Catalog` app target. |
+| 3 | **Domain and Infrastructure** | Separate pure business models and repository protocols (`Packages/Domain`) from networking and persistence (`Packages/Infrastructure`). |
+| 4 | **Vertical Slicing** | Extract feature packages (`FeatureMusicSearch`, `FeaturePodcasts`, `FeatureLibrary`) plus isolated demo apps (`FeatureLibraryDemo`). |
+| 5 | **Dependency Inversion** | Movies arrives (`FeatureMovies`); `AppInterfaces` introduces `<Feature>Router` protocols (`LibraryRouter`, etc.) so features never import each other. |
+| 6 | **The Composition Root** | Extract `AppFactory` into `Sources/App/CompositionRoot/` so the entire object graph is wired in exactly one place. |
 | 7 | **Feature Lifecycle** | Audiobooks arrives (`FeatureAudiobooks`); Podcasts (`FeaturePodcasts`) is retired on camera as proof of the boundaries. |
-| 8 | **Module Granularity** | `FeatureMusicSearch` splits into `MusicSearchInterface` / `MusicSearchLogic` / `MusicSearchUI`. Promoted to `code/part-2-end` via `./scripts/promote-baseline.sh part-2-software-architecture`. |
+| 8 | **Module Granularity** | `FeatureMusicSearch` splits into `MusicSearchInterface` / `MusicSearchLogic` / `MusicSearchUI` — and closes with when *not* to split further. |
 
 ## Feature arrival/retirement schedule
 
 | Feature | Arrives | As | Departs |
 |---|---|---|---|
-| MusicSearch | `part-1-end` | monolith folder → `FeatureMusicSearch` (Ch 4) → 3 targets (Ch 8) | never |
-| Podcasts | `part-1-end` | monolith folder → `FeaturePodcasts` (Ch 4) | **Ch 7 — retired** (<1% usage) |
-| Library (+ Settings) | `part-1-end` | monolith folder → `FeatureLibrary` (Ch 4) | never |
+| MusicSearch | Ch 1 | monolith folder → `FeatureMusicSearch` (Ch 4) → 3 targets (Ch 8) | never |
+| Podcasts | Ch 1 | monolith folder → `FeaturePodcasts` (Ch 4) | **Ch 7 — retired** (<1% usage) |
+| Library | Ch 3 | monolith folder → `FeatureLibrary` (Ch 4) | never |
 | Movies | Ch 5 | born as `FeatureMovies` (owns `MoviesScreen` + `MovieDetailScreen`) | never |
 | Audiobooks | Ch 7 | born as `FeatureAudiobooks` | never |
 
@@ -117,13 +113,9 @@ Final form (Ch 8):
           DesignSystem  ◀── (all features)      Catalog ──▶ DesignSystem
 ```
 
-## Executing the rebase onto `part-1-end`
+## Executing Part II chapters
 
-1. Work strictly in order (`ch01` → `ch08`), starting `ch01` from a copy of `code/part-1-end/` and
-   using the old `iTunesSearchApp` folders only as reference.
-2. Unify slugs across plan, prose, and code folders as each chapter is rebased (use the code
-   folder's slug and update `part-2-software-architecture/README.md`), and add a `manifest` block
-   to each chapter plan.
-3. Verify each chapter with `./scripts/verify.sh --part part-2-software-architecture --tier mac <NN>`
+1. Work strictly in order (`ch01` → `ch08`), preserving clean `diff -r` continuity between
+   adjacent folders.
+2. Verify each chapter with `./scripts/verify.sh --part part-2-software-architecture --tier mac <NN>`
    (and `swift test --package-path Packages/Domain` from Ch 3 onward).
-4. After Ch 8 is green: `./scripts/promote-baseline.sh part-2-software-architecture` → `code/part-2-end`.

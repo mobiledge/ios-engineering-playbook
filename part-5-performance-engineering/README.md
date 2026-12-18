@@ -1,10 +1,10 @@
 # Part V · Performance Engineering
 
-**Starts from** `code/part-1-end` · **End state:** Profiled launch, frame, memory & energy budgets
+**Format:** Standalone labs (`starter/` → `final/` per chapter) · **End state:** Profiled launch, frame, memory & energy budgets
 
-Establishes hard runtime budgets and eliminates only the bottlenecks a trace has proven. Every chapter moves one budget from over to within, with the measurement to show it.
+Establishes hard runtime budgets and eliminates only the bottlenecks a trace has proven. Each chapter is a focused lab app with a reproducible bottleneck (`starter/`) and its measured fix (`final/`).
 
-This is **Part V** of an eight-part book that follows one company, Medley. For the whole arc, see
+This is **Part V** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
 > **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in

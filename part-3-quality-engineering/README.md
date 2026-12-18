@@ -1,10 +1,10 @@
 # Part III · Quality Engineering
 
-**Starts from** `code/part-1-end` · **End state:** Automated unit, contract, snapshot & UI gates
+**Format:** Standalone labs (`starter/` → `final/` per chapter) · **End state:** Automated unit, contract, snapshot & UI gates
 
-Builds fast, trustworthy automated verification into Medley's development loop. Every chapter adds a gate, and the scoreboard tracks what each one catches, how long it takes, and how often it lies.
+Builds fast, trustworthy automated verification into an iOS development loop. Each chapter is a self-contained lab app that starts with broken or brittle test coverage (`starter/`), reproduces the gap, builds the gate (`final/`), and tracks what it catches, how long it takes, and how often it lies.
 
-This is **Part III** of an eight-part book that follows one company, Medley. For the whole arc, see
+This is **Part III** of an eight-part book. For all eight disciplines, see
 the [series overview](../README.md).
 
 > **Not written yet.** Chapter titles link here as each chapter lands. The execution plans are in
