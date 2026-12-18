@@ -1,15 +1,15 @@
 # The iOS Engineering Playbook — Authoring Conventions
 
-Plain Markdown chapters (`part-N-<discipline>/NN-<slug>.md`) paired with runnable XcodeGen SwiftUI
-projects (`code/part-N-<discipline>/chNN-<slug>/`). Eight flat, independent peer parts with no
-cross-part code baselines.
+One folder per chapter (`part-N-<discipline>/NN-<slug>/`) co-locating the chapter prose
+(`README.md`) with its runnable XcodeGen SwiftUI project(s). Eight flat, independent peer parts
+with no cross-part code baselines.
 
 ## Part Formats
 
-- **Parts I & II (Progressive):** `chNN` builds directly on `ch(N−1)` so `diff -r` between adjacent
-  chapters shows that chapter's exact refactor.
-- **Parts III–VIII (Standalone labs):** Each chapter is an isolated mini-app with `starter/`
-  (quick-and-dirty vulnerable/broken version) and `final/` (hardened solution + automated tests), so
+- **Parts I & II (Progressive):** Each chapter folder holds `README.md` + `app/`, where `NN/app/`
+  builds directly on `(N−1)/app/` so `diff -r` shows that chapter's exact refactor.
+- **Parts III–VIII (Standalone labs):** Each chapter folder holds `README.md` + `starter/`
+  (quick-and-dirty vulnerable/broken version) + `final/` (hardened solution + automated tests), so
   `diff -r starter final` shows the exact fix.
 
 ## Chapter Structure

@@ -9,7 +9,7 @@ This is **Part IV** of an eight-part book. For all eight disciplines, see the [s
 ## Chapters in this part
 
 1. **Threat Modeling the Client** — *You cannot defend against an attacker you haven't named.* *(planned)*
-2. **[Keychain & Secure Enclave](02-keychain-and-secure-enclave.md)** — *Secrets belong to hardware, not property lists.* ([code](../code/part-4-security-engineering/ch02-keychain-and-secure-enclave/))
+2. **[Keychain & Secure Enclave](02-keychain-and-secure-enclave/)** — *Secrets belong to hardware, not property lists.*
 3. **Authentication & Token Lifecycles** — *A token refresh race is an outage in disguise.* *(planned)*
 4. **Network Trust & App Attest** — *HTTPS proves transport, not client integrity — and the client is never the authority.* *(planned)*
 5. **Privacy by Design** — *The safest user data is the data you never collect.* *(planned)*

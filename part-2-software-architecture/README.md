@@ -31,16 +31,16 @@ the pain that motivates it.
 Each chapter title follows the series house style — **[Technical Concept] — [Engineering Law]** —
 and ends with a runnable end state and a scorecard.
 
-1. [The Monolith](01-the-monolith.md) — *A boundary the compiler can't enforce is a suggestion.*
-2. [The Design System](02-extracting-design-system.md) — *Extract the leaves of the graph first.*
-3. [Domain and Infrastructure](03-domain-and-infrastructure.md) — *Business rules depend on nothing.*
-4. [Vertical Slicing](04-vertical-slicing.md) — *A team owns a target, not a folder.*
-5. [Dependency Inversion](05-dependency-inversion.md) — *Dependencies point toward stability.*
-6. [The Composition Root](06-composition-root.md) — *The object graph is built in exactly one place.*
-7. [Feature Lifecycle](07-the-proof.md) — *The test of a boundary is deletion.*
-8. [Module Granularity](08-advanced-granularity.md) — *Split modules when people collide, not when diagrams do.*
+1. [The Monolith](01-the-monolith/) — *A boundary the compiler can't enforce is a suggestion.*
+2. [The Design System](02-extracting-design-system/) — *Extract the leaves of the graph first.*
+3. [Domain and Infrastructure](03-domain-and-infrastructure/) — *Business rules depend on nothing.*
+4. [Vertical Slicing](04-vertical-slicing/) — *A team owns a target, not a folder.*
+5. [Dependency Inversion](05-dependency-inversion/) — *Dependencies point toward stability.*
+6. [The Composition Root](06-composition-root/) — *The object graph is built in exactly one place.*
+7. [Feature Lifecycle](07-the-proof/) — *The test of a boundary is deletion.*
+8. [Module Granularity](08-advanced-granularity/) — *Split modules when people collide, not when diagrams do.*
 
 ## Code
 
-End states live in [`code/part-2-software-architecture/`](../code/part-2-software-architecture/), one folder per chapter.
-See [`code/README.md`](../code/README.md) for build instructions.
+Each chapter folder contains its prose (`README.md`) alongside its runnable XcodeGen project (`app/`).
+Run `xcodegen generate` inside any chapter's `app/` folder to open it in Xcode.

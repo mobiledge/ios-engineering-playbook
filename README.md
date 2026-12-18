@@ -32,10 +32,23 @@ reads as a standalone code-review guideline.
 
 ## How this repo is organized
 
-Plain markdown and runnable code: no site, no build step. Read the chapters here on GitHub.
+Plain markdown and runnable code, co-located in one folder per chapter — no site, no mirrored
+`code/` tree. Click any chapter folder on GitHub to read the prose (`README.md`) right below its
+runnable code:
 
-- `part-N-<discipline>/`: one markdown file per chapter, plus a `README.md` table of contents.
-- `code/part-N-<discipline>/chNN-<slug>/`: runnable Xcode/XcodeGen code for each chapter — single
-  progressive snapshots in Parts I & II, or `starter/` + `final/` pairs in Parts III–VIII. See
-  [`code/README.md`](code/README.md).
+- `part-N-<discipline>/NN-<slug>/README.md`: the chapter prose.
+- `part-N-<discipline>/NN-<slug>/app/`: runnable Xcode/XcodeGen project (Parts I & II).
+- `part-N-<discipline>/NN-<slug>/{starter,final}/`: vulnerable starter and hardened final projects
+  (Parts III–VIII). Run `diff -r starter final` inside any chapter folder to see its exact fix.
 - [`CLAUDE.md`](CLAUDE.md): concise house style and authoring conventions for all eight parts.
+
+### Building a chapter
+
+Projects use [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`project.yml`), and generated
+`*.xcodeproj` bundles are gitignored:
+
+```bash
+brew install xcodegen   # one time
+make bootstrap          # xcodegen generate
+make test               # build and run the test suite on an iOS Simulator
+```
