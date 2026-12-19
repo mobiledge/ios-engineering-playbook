@@ -1,22 +1,30 @@
 # The iOS Engineering Playbook
 
-Most iOS tutorials stop the moment your app builds.
+Anyone can make an app work.
 
-That is where real iOS engineering starts.
+The hard part is making it work five years later.
 
-Once an app ships to real users, new problems show up fast. Features tangle together. Tokens race and log people out. Memory creeps up. Builds crawl. Crash reports tell you nothing.
+When twenty teams are contributing to the same application. When a change in authentication breaks three unrelated features. When modules become tangled in circular dependencies. When a shared framework takes weeks to update. When a release pipeline becomes a bottleneck for hundreds of engineers. When a production incident spans five teams and nobody has the full picture.
 
-This playbook is how you handle all of it.
+That's when the shortcuts come home.
 
-Eight independent parts. Forty-four chapters. Every single one comes with runnable SwiftUI code and automated tests.
+The architecture that couldn't scale. The abstractions that became dependencies. The tests that missed the failure. The security assumptions that aged badly. The build system that couldn't keep up.
 
-No theory without proof. No toy snippets that fall apart in production.
+Software has a way of turning yesterday's decisions into tomorrow's constraints.
 
-## Pick where it hurts
+This playbook is about those decisions.
 
-Every part stands on its own. You do not have to read this from page one.
+Not how to put a button on a screen. Not another tutorial that ends with a successful build.
 
-Start with the discipline you need right now:
+It's about the engineering required to keep large iOS applications maintainable, secure, fast, reliable, and evolvable as teams, systems, and products grow.
+
+**Eight disciplines. Forty-four chapters. Runnable SwiftUI code. Automated tests.**
+
+## Eight disciplines. Eight ways to get it wrong.
+
+An iOS application is more than its screens.
+
+It's a system of boundaries, dependencies, contracts, failure modes, trade-offs, and decisions. Ignore any one of them long enough, and it eventually becomes everybody's problem.
 
 <pre>
 <b>The iOS Engineering Playbook</b>
@@ -30,27 +38,30 @@ Start with the discipline you need right now:
 └── <b>Part VIII</b> · <a href="part-8-product-and-growth/README.md">Product &amp; Growth</a>             — <em>Software has no inherent value. Only the problems it solves do.</em>
 </pre>
 
-Each chapter title pairs a **concept** with an **engineering law**.
+Explore the discipline you're struggling with. Or follow the entire sequence.
 
-The concept tells you what you are building. The law tells you why it matters, in one line you can drop into a pull request.
+## How the code works
 
-## How the chapters work
+Parts I and II follow one application through its architectural evolution. Each chapter builds on the previous one, making the consequences of engineering decisions visible as the system grows.
 
-Every chapter lives in one folder. Open it on GitHub and you see the code at the top and the write-up right underneath.
+Parts III–VIII use standalone projects, each with runnable SwiftUI code and automated tests.
 
-Two formats, depending on the part:
+Every chapter pairs a **concept** with an **engineering law**.
 
-1. **Parts I & II grow one app across chapters.** You cannot learn architecture or modularization on a five-file demo. Each `app/` folder builds directly on the last.
-2. **Parts III–VIII are standalone labs.** Each folder has a `starter/` app and a `final/` app. The starter breaks on purpose. The final fixes it and proves the fix with tests. Run `diff -r starter final` to see every line that changed.
+The concept tells you what you're learning. The law tells you what to remember when you're back in a pull request.
 
-## Run any chapter in three commands
+## The philosophy
 
-Projects use [XcodeGen](https://github.com/yonaskolb/XcodeGen). No checked-in `.xcodeproj` merge conflicts.
+This is not a collection of best practices to memorize.
 
-```bash
-brew install xcodegen   # once
-make bootstrap          # generate the project
-make test               # build and run tests on an iOS Simulator
-```
+Best practices without context become cargo cults. Patterns without trade-offs become dogma. Abstractions without a reason become maintenance.
 
-Want the house rules behind the codebase? Read [`AGENTS.md`](AGENTS.md).
+The goal is to understand why a decision is good, when it stops being good, and what it costs to get it wrong.
+
+**Good engineering isn't about knowing what to build. It's about knowing what happens after you build it.**
+
+---
+
+Want to understand the rules and conventions behind this codebase?
+
+Start with [`AGENTS.md`](AGENTS.md).
