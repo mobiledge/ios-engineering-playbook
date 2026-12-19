@@ -13,17 +13,12 @@ Five chapters. Five trust boundaries. Runnable SwiftUI labs. Automated tests.
 ## Five chapters. Five ways trust breaks.
 
 <pre>
-<b><a href="../README.md">The iOS Engineering Playbook</a> / Part IV</b>
-├── 01 · Threat Modeling the Client (planned)
-│        <em>You cannot defend against an attacker you haven't named.</em>
-├── 02 · <a href="02-keychain-and-secure-enclave/">Keychain &amp; Secure Enclave</a>
-│        <em>Secrets belong to hardware, not property lists.</em>
-├── 03 · Authentication &amp; Token Lifecycles (planned)
-│        <em>A token refresh race is an outage in disguise.</em>
-├── 04 · Network Trust &amp; App Attest (planned)
-│        <em>HTTPS proves transport, not client integrity.</em>
-└── 05 · Privacy by Design (planned)
-         <em>The safest user data is the data you never collect.</em>
+<b><a href="../README.md">The iOS Engineering Playbook</a> / Part IV · Security &amp; Privacy</b>
+├── 01 · Threat Modeling the Client          — <em>You cannot defend against an attacker you haven't named.</em> (planned)
+├── 02 · <a href="02-keychain-and-secure-enclave/">Keychain &amp; Secure Enclave</a>           — <em>Secrets belong to hardware, not property lists.</em>
+├── 03 · Authentication &amp; Token Lifecycles   — <em>A token refresh race is an outage in disguise.</em> (planned)
+├── 04 · Network Trust &amp; App Attest          — <em>HTTPS proves transport, not client integrity.</em> (planned)
+└── 05 · Privacy by Design                   — <em>The safest user data is the data you never collect.</em> (planned)
 </pre>
 
 Each chapter is a standalone lab. The `starter/` project reproduces a real engineering mistake. The `final/` project fixes it and proves the defense with automated tests.
