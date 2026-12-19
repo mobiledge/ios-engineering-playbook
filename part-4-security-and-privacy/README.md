@@ -2,13 +2,25 @@
 
 *Deny by default; allow by proof.*
 
-**Format:** Standalone labs (`starter/` → `final/`) · **End state:** Hardened auth, Keychain, attestation & privacy
+iOS makes it easy to feel safe.
 
-Shifts iOS engineering from happy-path code to adversarial defense. Each chapter is an independent mini-app that starts with a quick-and-dirty vulnerable implementation (`starter/`), reproduces the flaw, builds the defense (`final/`), and proves it with automated tests.
+The sandbox is strict. TLS is on by default. App Review is at the gate.
 
-This is **Part IV** of an eight-part book. For all eight disciplines, see the [series overview](../README.md).
+And then the app meets the real world.
 
-## Chapters in this part
+When a session token sits in `UserDefaults` and walks off the device in a backup. When a shared cache survives logout and shows the next user someone else's data. When six parallel requests hit a `401` and a token refresh race logs out half your customers at peak traffic. When a debug ATS exception quietly ships to production. When a certificate pin expires with no kill switch and bricks a live release. When a third-party SDK collects emails and queries nobody remembers approving.
+
+Security failures rarely break a build. They wait for a hostile device, a rotated key, a rushed release, or an incident review.
+
+Your code does not run in your data center. It runs on hardware you do not control, over networks you do not own, in a binary anyone can inspect.
+
+Everything the client claims must be proved. Everything it stores must be bounded. Everything it collects must justify its existence.
+
+**Five chapters. Standalone SwiftUI labs. Real reproductions. Automated tests.**
+
+## Five chapters. Five trust boundaries.
+
+Every chapter isolates one boundary where iOS apps quietly fail:
 
 <pre>
 <b><a href="../README.md">The iOS Engineering Playbook</a> / Part IV · Security &amp; Privacy</b>
@@ -18,3 +30,17 @@ This is **Part IV** of an eight-part book. For all eight disciplines, see the [s
 ├── 04 · Network Trust &amp; App Attest          — <em>HTTPS proves transport, not client integrity — and the client is never the authority.</em> (planned)
 └── 05 · Privacy by Design                   — <em>The safest user data is the data you never collect.</em> (planned)
 </pre>
+
+## How these labs work
+
+Each chapter is a self-contained lab with a `starter/` project and a `final/` project.
+
+The `starter/` app makes the mistake teams actually ship. You reproduce the failure first, build the defense in `final/`, and prove it holds with automated tests.
+
+Run `diff -r starter final` inside any chapter folder to see the exact fix without unrelated app boilerplate.
+
+**Every security bug begins as a convenience nobody questioned.**
+
+---
+
+Part IV of [The iOS Engineering Playbook](../README.md).
