@@ -1,17 +1,17 @@
 # The iOS Engineering Playbook
 
-A practical, step-by-step guide to iOS engineering across **eight independent disciplines** — from
-building a clean SwiftUI app from scratch to architecture, quality, security, performance,
-reliability, developer platform, and product engineering.
+A practical guide to the craft of building, securing, and shipping iOS software.
 
-All eight parts sit on one flat level with **no cross-part code dependencies**. Jump straight into
-the discipline you need today:
+Most iOS resources stop once an app compiles and looks right on a simulator. Production engineering
+starts there. Across eight independent parts and forty-four chapters, this playbook works through
+the real problems iOS teams hit over the life of an app — architecture, modularization, testing,
+security, performance, reliability, release engineering, and product measurement — with runnable
+SwiftUI code and automated tests at every step.
 
-- **Parts I & II** are progressive tracks (`ch01` → `ch02` → …) because building an app from
-  scratch and modularizing a monolith are cumulative stories.
-- **Parts III–VIII** are **standalone lab chapters** (`starter/` → `final/`): each chapter is a
-  focused mini-app that starts with a quick-and-dirty problem, reproduces it, builds the fix, and
-  proves it with automated tests — zero unrelated boilerplate.
+Each part stands on its own, so you can start with whatever discipline matters to you today.
+Parts I and II follow a continuous app from chapter to chapter, since structure and modularity only
+make sense as a codebase grows. Parts III through VIII are standalone labs: each chapter opens with
+a small, flawed starter app, reproduces a real failure, fixes it, and proves the fix with tests.
 
 ## The parts
 
@@ -27,29 +27,24 @@ the discipline you need today:
 └── <b>Part VIII</b> · <a href="part-8-product-and-growth/README.md">Product &amp; Growth</a>             — <em>Software has no inherent value. Only the problems it solves do.</em>
 </pre>
 
-Forty-four chapters in all. Every chapter title follows one house style, **[Technical Concept] —
-[Engineering Law]**: the title says *what you learn*, and the italic law says *why it matters* and
-reads as a standalone code-review guideline.
+Every chapter is titled as **[Technical Concept] — [Engineering Law]**: the concept names what you
+are building, and the law states the principle behind it in a line you could leave in a code review.
 
-## How this repo is organized
+## Reading and running a chapter
 
-Plain markdown and runnable code, co-located in one folder per chapter — no site, no mirrored
-`code/` tree. Click any chapter folder on GitHub to read the prose (`README.md`) right below its
-runnable code:
+Every chapter lives in its own folder with its prose (`README.md`) right alongside its code:
 
-- `part-N-<discipline>/NN-<slug>/README.md`: the chapter prose.
-- `part-N-<discipline>/NN-<slug>/app/`: runnable Xcode/XcodeGen project (Parts I & II).
-- `part-N-<discipline>/NN-<slug>/{starter,final}/`: vulnerable starter and hardened final projects
-  (Parts III–VIII). Run `diff -r starter final` inside any chapter folder to see its exact fix.
-- [`AGENTS.md`](AGENTS.md): concise house style and authoring conventions for all eight parts.
+- **Parts I & II** contain an `app/` project that builds on the previous chapter.
+- **Parts III–VIII** contain `starter/` and `final/` projects, so you can run
+  `diff -r starter final` inside any chapter folder to see the exact fix.
 
-### Building a chapter
-
-Projects use [XcodeGen](https://github.com/yonaskolb/XcodeGen) (`project.yml`), and generated
-`*.xcodeproj` bundles are gitignored:
+Projects are generated with [XcodeGen](https://github.com/yonaskolb/XcodeGen) from `project.yml`,
+and every project folder includes a `Makefile`:
 
 ```bash
-brew install xcodegen   # one time
-make bootstrap          # xcodegen generate
-make test               # build and run the test suite on an iOS Simulator
+brew install xcodegen   # once
+make bootstrap          # generate the .xcodeproj
+make test               # build and run tests on an iOS Simulator
 ```
+
+Authoring conventions and stack guidelines are documented in [`AGENTS.md`](AGENTS.md).
