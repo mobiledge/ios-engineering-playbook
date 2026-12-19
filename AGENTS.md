@@ -14,20 +14,31 @@ with no cross-part code baselines.
 
 ## Chapter Structure
 
-Every chapter title follows **`[Technical Concept] — [Engineering Law]`** (italic law under the H1,
-usable as a standalone code-review guideline). Use these nine headings in order (Part II keeps its
-own 8-heading refactor template):
+Follow the **narrative arc**, not a rigid set of headings. Pick headings that fit the chapter and
+read naturally.
 
-1. `## Where we are` — starting state (`starter/` → `final/` lab setup, or previous chapter).
-2. `## The pain` — concrete, reproducible failure mode or incident (never lead with a tool).
-3. `## The fix` (`## The extraction` in Part I) — concept and implementation in the order built.
-4. `## Prove it` — tests, reproductions, traces, or real-device procedures. **Never fake a test or
-   invent a measurement**; state Simulator limits honestly.
-5. `## Codify it` — project law in `AGENTS.md` + portable skill in `.agents/skills/<name>/SKILL.md`.
-6. `## The scoreboard` (`## The ledger` in Part I) — running table updated by this chapter.
-7. `## Is this worth it yet?` — honest costs and trade-offs.
-8. `## The trap this leaves open` — next problem or boundary of this technique.
-9. `## Hands-on` — `diff -r`, `make test`, and 2–3 exercises.
+**Required in every chapter:**
+
+1. **Title & law** — `# <Technical Concept>` with the italic engineering law directly underneath
+   (usable as a standalone code-review guideline).
+2. **Concrete failure first** — reproduce the real problem or incident before introducing any fix
+   (never lead with a tool or pattern).
+3. **The fix** — concept and implementation in the order built.
+4. **Honest proof** — automated tests, reproductions, traces, or real-device steps. **Never fake a
+   test or invent a measurement**; state Simulator limits plainly.
+5. **Trade-offs & limits** — what the fix costs, complicates, or still leaves open.
+6. **Hands-on** — runnable commands (`diff -r`, `make test`) and 2–3 exercises.
+
+**Optional sections (include only when they earn their place):**
+
+- **Context / starting state** — useful in progressive Parts I–II; standalone labs can open
+  straight into the failure.
+- **Codify it** — project law in `AGENTS.md` and/or a portable skill in
+  `.agents/skills/<name>/SKILL.md` when the chapter yields a crisp, enforceable guardrail.
+- **Scoreboard / ledger** — useful for progressive tracks or threat-model overviews, not required
+  as boilerplate inside standalone labs.
+- **Next-chapter seam** — include when there is a real causal boundary to the next chapter, not a
+  forced segue.
 
 ## Code & Skill Rules
 
