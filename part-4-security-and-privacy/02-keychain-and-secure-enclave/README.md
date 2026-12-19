@@ -4,27 +4,28 @@
 
 ## Where we are
 
-This chapter is a standalone iOS security lab — **KeychainLab** — built in isolation so every file in the project exists to teach one thing: storing secrets safely on iOS. There is no networking layer, no catalog, and no unrelated domain logic to wade through.
+`UserDefaults` is the fastest place to drop a session token during a prototype. It is also the easiest mistake to ship into production and forget for years.
 
-The chapter ships two runnable XcodeGen projects side by side:
+This chapter isolates that single problem inside **KeychainLab**, a focused SwiftUI app with no networking layer, no catalog, and no unrelated state. Every file exists to teach how secrets should live on iOS.
 
-- [`starter/`](starter/) — the quick-and-dirty prototype that puts session credentials in `UserDefaults`, caches vault items under one global key, and reveals sensitive recovery secrets on tap.
-- [`final/`](final/) — the hardened version using the iOS Keychain, per-account isolation, one-time migration, biometric gating, and a Secure Enclave signing-key wrapper, backed by 11 automated Swift Testing checks.
+Two runnable XcodeGen projects sit side by side:
 
-```text
+<pre>
 02-keychain-and-secure-enclave/
-├── README.md  ← this chapter
-├── starter/   ← quick-and-dirty prototype (2 tests reproducing T1 leaks)
-└── final/     ← hardened Keychain + Biometrics + Secure Enclave (11 tests)
-```
+├── README.md   this chapter
+├── <a href="starter/">starter/</a>    quick-and-dirty storage (2 tests reproducing the leaks)
+└── <a href="final/">final/</a>      Keychain, isolation, biometrics &amp; Secure Enclave (11 tests)
+</pre>
 
-Every service seam built here (`TokenStore`, `KeychainTokenStore`, `BiometricGating`, `SecureEnclaveKeyManager`) has zero dependencies on KeychainLab's UI so you can lift it cleanly into a larger app later.
+Every security seam in `final/` (`TokenStore`, `KeychainTokenStore`, `BiometricGating`, `SecureEnclaveKeyManager`) has zero dependency on KeychainLab's UI. When you finish the lab, you can lift them straight into a real app.
 
 ## The pain
 
-Two real-world bugs show up almost immediately whenever a team stores authentication state the fast way:
+When a team stores authentication state the fast way, three failures show up immediately. None of them crash the app.
 
-1. **The unencrypted backup leak.** During a quick prototype, a developer encodes the signed-in `Session` (access token, refresh token, and recovery secret) as JSON and drops it into `UserDefaults.standard`:
+### 1. Plaintext secrets in backups
+
+In `starter/`, saving a session encodes the access token, refresh token, and recovery secret as JSON and drops them into `UserDefaults.standard`:
 
 ```swift
 // starter/Sources/Services/TokenStore.swift
@@ -35,9 +36,9 @@ func save(_ session: Session) throws {
 }
 ```
 
-`UserDefaults` is not a secure store. On disk it is a plain property list at `Library/Preferences/<bundle-id>.plist`. If a user plugs their iPhone into a Mac and creates an unencrypted backup — or anyone with access to the device container inspects the preferences directory — the refresh token sits in readable plaintext.
+`UserDefaults` is a plain property list at `Library/Preferences/<bundle-id>.plist`. Plug the phone into a Mac, take an unencrypted backup, or inspect the app container, and the refresh token sits in readable text.
 
-You can reproduce this in ten seconds with `starter/`: run the app on Simulator, sign in as **Alice**, and dump the container's plist:
+Reproduce it in ten seconds. Run `starter/` on a Simulator, sign in as **Alice**, and dump the plist:
 
 ```bash
 CONTAINER=$(xcrun simctl get_app_container booted com.iosplaybook.keychainlab data)
@@ -46,35 +47,45 @@ plutil -p "$CONTAINER/Library/Preferences/com.iosplaybook.keychainlab.plist"
 
 Every byte of Alice's `refreshToken` (`rt_live_alice_9f8a7b6c5d4e3f2a`) and `recoverySecret` (`ALICE-VAULT-4921-ALPHA`) prints straight to your terminal.
 
-2. **The shared-iPad leak.** On a family iPad, Alice signs in, saves `"Alice's Passport Scan"`, and signs out. Bob signs in next — and immediately sees Alice's item. Why? `SharedVaultCache` ignored `accountID`, wrote every user's items to one shared key (`com.iosplaybook.keychainlab.cached_items`), and did nothing in `clear(forAccountID:)`.
+### 2. Shared-device data bleed
 
-3. **The shoulder-surfing / unlocked-device leak.** Tapping **Reveal** next to the recovery secret flips a boolean immediately. Anyone who picks up an unlocked phone can read the recovery code with zero re-authentication.
+Alice signs in on a shared iPad, saves `"Alice's Passport Scan"`, and signs out. Bob signs in next.
 
-In `starter/`, `StarterBaselineTests` locks in the first two bugs as reproducible tests before we touch a single line of production code.
+He immediately sees Alice's item.
+
+`SharedVaultCache` ignores `accountID`, writes every user's items to one global key (`com.iosplaybook.keychainlab.cached_items`), and does nothing inside `clear(forAccountID:)`. Logout cleared the screen, never the storage.
+
+### 3. Zero-friction secret reveals
+
+Tap **Reveal** next to the recovery secret and a boolean flips immediately. Anyone holding an unlocked phone reads the recovery code with one tap and zero re-authentication.
+
+Before we fix a single line, `StarterBaselineTests` in `starter/` locks in the first two leaks as passing reproduction tests.
 
 ## The fix
 
-Fixing threat **T1** (lost/stolen unlocked device, unencrypted backups, and shared-device leakage) takes five small, focused pieces.
+Closing threat **T1** (unlocked device access, unencrypted backups, and shared-device leakage) takes five focused boundaries.
 
 ### 1. Move credentials to Keychain behind `TokenStore`
 
-Callers never talk to Apple's C-style Security framework directly. They depend on `TokenStore` (`Sources/Services/TokenStore.swift`), and `KeychainTokenStore` (`Sources/Services/KeychainTokenStore.swift`) wraps `SecItemAdd`, `SecItemCopyMatching`, `SecItemUpdate`, and `SecItemDelete` using `kSecClassGenericPassword`.
+Feature code should never touch Apple's C-style Security framework directly. Callers depend on `TokenStore` (`Sources/Services/TokenStore.swift`). `KeychainTokenStore` (`Sources/Services/KeychainTokenStore.swift`) wraps `SecItemAdd`, `SecItemCopyMatching`, `SecItemUpdate`, and `SecItemDelete` using `kSecClassGenericPassword`.
 
-Two attributes do most of the security work:
+Two attributes carry the security guarantee:
 
 - **Per-account keying:** every query specifies both `kSecAttrService` (`"com.iosplaybook.keychainlab.tokens"`) and `kSecAttrAccount` (`session.accountID`). Alice and Bob live in separate Keychain rows and cannot overwrite each other.
-- **Strict accessibility class:** we pin `kSecAttrAccessible` to `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
+- **Device-bound accessibility:** `kSecAttrAccessible` is pinned to `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`.
 
-Choosing the accessibility class is an engineering trade-off, not a guess:
+Picking an accessibility class is a real trade-off. Choose the strictest one your product actually allows:
 
 | Accessibility class | Readable while locked? | Included in backups / sync? | When to use |
 |---|---|---|---|
 | `WhenUnlockedThisDeviceOnly` | No | **No** | **Default for interactive foreground apps.** Blocks backup extraction and locked-device reads. |
-| `AfterFirstUnlockThisDeviceOnly` | Yes (after first unlock since boot) | **No** | Only when background fetch / silent push genuinely needs tokens while the screen is locked. |
+| `AfterFirstUnlockThisDeviceOnly` | Yes (after first unlock since boot) | **No** | Only when background fetch or silent push genuinely needs tokens while locked. |
 | `WhenPasscodeSetThisDeviceOnly` | No (deleted if passcode removed) | **No** | High-value secrets that must vanish if the user removes their device passcode. |
 | `WhenUnlocked` / `AfterFirstUnlock` *(without `ThisDeviceOnly`)* | Depends | **Yes** (migrates in encrypted backups / iCloud Keychain) | Avoid for device-bound refresh tokens unless cross-device session transfer is explicitly intended. |
 
-Handling updates also deserves care. A common shortcut is `SecItemDelete` followed by `SecItemAdd`, which leaves a window where a crash loses the credential. Instead, `KeychainTokenStore.save(_:)` attempts `SecItemAdd` and falls back to `SecItemUpdate` on `errSecDuplicateItem`:
+Updating an existing item also matters. A common shortcut is `SecItemDelete` followed by `SecItemAdd`. If the process dies between those two calls, the credential is gone.
+
+`KeychainTokenStore.save(_:)` attempts `SecItemAdd` first and falls back to `SecItemUpdate` on `errSecDuplicateItem`:
 
 ```swift
 // final/Sources/Services/KeychainTokenStore.swift
@@ -98,29 +109,31 @@ if addStatus == errSecDuplicateItem {
 
 ### 2. Migrate existing users once, then wipe the plist
 
-Switching to `KeychainTokenStore` protects new sign-ins, not users upgrading from `starter/`. `TokenMigrator` (`Sources/Services/TokenMigrator.swift`) runs once on launch:
+Switching to `KeychainTokenStore` protects new sign-ins. Users upgrading from `starter/` still have plaintext secrets sitting in `UserDefaults`.
 
-- Always removes the un-namespaced legacy item cache (`com.iosplaybook.keychainlab.cached_items`) so stale data from another account cannot survive an upgrade.
-- If a legacy session exists in `UserDefaults`, decodes it, saves it into `KeychainTokenStore`, and removes the `UserDefaults` key inside a `defer` block — so even a corrupted plaintext blob is never left sitting on disk.
+`TokenMigrator` (`Sources/Services/TokenMigrator.swift`) runs once on launch:
 
-Only non-secret routing metadata (`activeAccountID`) stays in `UserDefaults` so `VaultViewModel` knows which account to request from Keychain on relaunch.
+- Removes the un-namespaced legacy cache (`com.iosplaybook.keychainlab.cached_items`) unconditionally so stale data from another account never survives an upgrade.
+- Reads any legacy session from `UserDefaults`, writes it to `KeychainTokenStore`, and deletes the `UserDefaults` key inside a `defer` block. Even a corrupted plaintext blob is wiped from disk.
 
-### 3. Isolate per-account caches
+Only non-secret routing metadata (`activeAccountID`) remains in `UserDefaults` so `VaultViewModel` knows which account to load from Keychain on relaunch.
 
-`NamespacedVaultCache` (`Sources/Services/VaultCache.swift`) fixes the shared-iPad bug with two rules:
+### 3. Namespace and wipe per-account caches
+
+`NamespacedVaultCache` (`Sources/Services/VaultCache.swift`) eliminates the shared-iPad leak with two rules:
 
 1. Namespace every key by `accountID` (`com.iosplaybook.keychainlab.cached_items.<accountID>`).
-2. Wipe the departing account's cache in `clear(forAccountID:)` during `signOut()`, and ensure `signIn(as:)` signs out any previous active account first.
+2. Wipe the departing account's cache in `clear(forAccountID:)` during `signOut()`, and force `signIn(as:)` to sign out any active account first.
 
 ### 4. Gate sensitive reveals with `LAContext` and `.biometryCurrentSet`
 
-`LocalAuthenticationBiometricGate` (`Sources/Services/BiometricGate.swift`) sits behind `BiometricGating` so `VaultViewModel` stays unit-testable. When the user taps **Reveal**, the gate:
+`LocalAuthenticationBiometricGate` (`Sources/Services/BiometricGate.swift`) sits behind `BiometricGating` so `VaultViewModel` stays unit-testable. When a user taps **Reveal**, the gate:
 
-1. Checks `canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics)` first and prompts Face ID / Touch ID.
-2. Falls back cleanly to `.deviceOwnerAuthentication` (device passcode) if biometry is unavailable or unenrolled, and returns `.denied(reason:)` if the user cancels or has no passcode set.
-3. Declares `INFOPLIST_KEY_NSFaceIDUsageDescription` in `Config/Base.xcconfig` — without this key, iOS aborts the app the moment it requests Face ID.
+1. Checks `canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics)` and prompts Face ID or Touch ID.
+2. Falls back to `.deviceOwnerAuthentication` (device passcode) if biometry is unavailable or unenrolled, and returns `.denied(reason:)` if the user cancels or has no passcode set.
+3. Declares `INFOPLIST_KEY_NSFaceIDUsageDescription` in `Config/Base.xcconfig`. Without it, iOS aborts the app the moment it requests Face ID.
 
-For secrets that must be enforced by the Keychain itself rather than an in-app UI check, `LocalAuthenticationBiometricGate.makeBiometricAccessControl()` builds a `SecAccessControl` pinned to `.biometryCurrentSet`:
+When a secret must be guarded by the Keychain itself rather than an in-app check, `LocalAuthenticationBiometricGate.makeBiometricAccessControl()` builds a `SecAccessControl` pinned to `.biometryCurrentSet`:
 
 ```swift
 // final/Sources/Services/BiometricGate.swift
@@ -132,36 +145,42 @@ SecAccessControlCreateWithFlags(
 )
 ```
 
-Prefer `.biometryCurrentSet` over `.biometryAny`. If an attacker learns your passcode and enrolls a second Face ID appearance, `.biometryCurrentSet` invalidates access automatically instead of trusting the newly enrolled face.
+Prefer `.biometryCurrentSet` over `.biometryAny`. If someone learns a device passcode and enrolls a second Face ID appearance, `.biometryCurrentSet` invalidates access automatically instead of trusting the new face.
 
-### 5. What the Secure Enclave actually does (and doesn't do)
+### 5. Know what the Secure Enclave actually holds
 
-Teams often say "put the token in the Secure Enclave." You can't — and knowing why prevents wasted days:
+Teams often say "put the token in the Secure Enclave." You can't.
 
-- **Keychain** stores encrypted blobs (tokens, passwords, recovery secrets) managed by the OS security daemon (`securityd`).
-- **The Secure Enclave** is an isolated hardware coprocessor that generates and stores **P-256 elliptic-curve cryptographic keys** (`kSecAttrKeyTypeECSECPrimeRandom`, 256-bit, `kSecAttrTokenIDSecureEnclave`). The private key never leaves the coprocessor; your app asks the Enclave to *sign* or *decrypt* on its behalf and receives only the signature or public key.
+- **Keychain** stores encrypted blobs (tokens, passwords, recovery secrets) managed by `securityd`.
+- **The Secure Enclave** is an isolated hardware coprocessor that generates and stores **P-256 elliptic-curve cryptographic keys** (`kSecAttrKeyTypeECSECPrimeRandom`, 256-bit, `kSecAttrTokenIDSecureEnclave`). The private key never leaves the silicon. Your app asks the Enclave to sign or decrypt and receives only the signature or public key.
 
-`SecureEnclaveKeyManager` (`Sources/Services/SecureEnclaveKeyManager.swift`) implements the real `SecKeyCreateRandomKey` + `SecKeyCreateSignature` + `SecKeyVerifySignature` flow with `.privateKeyUsage` access control. Because iOS Simulator has no Secure Enclave hardware, `#if targetEnvironment(simulator)` returns `SecureEnclaveError.unavailableOnSimulator` honestly rather than faking a hardware signature.
+`SecureEnclaveKeyManager` (`Sources/Services/SecureEnclaveKeyManager.swift`) implements the real `SecKeyCreateRandomKey`, `SecKeyCreateSignature`, and `SecKeyVerifySignature` flow with `.privateKeyUsage` access control. Because the iOS Simulator has no Secure Enclave hardware, `#if targetEnvironment(simulator)` returns `SecureEnclaveError.unavailableOnSimulator` honestly instead of faking a hardware signature.
 
-> **Tool sidebar:** Wrapper libraries like KeychainAccess or Valet reduce `SecItem*` dictionary boilerplate. Keep them behind your own `TokenStore` protocol so you can swap or drop them without touching feature code — and verify they expose `*ThisDeviceOnly` accessibility rather than defaulting to backup-eligible classes.
+> **Tool sidebar:** Wrapper libraries like KeychainAccess or Valet cut down `SecItem*` dictionary boilerplate. Keep them behind your own `TokenStore` protocol so you can swap or drop them without touching feature code, and verify they expose `*ThisDeviceOnly` accessibility instead of defaulting to backup-eligible classes.
 
 ## Prove it
 
-Security claims without verification are wishes. Every fix in `final/` is backed by an automated test or a concrete reproduction:
+Unverified security controls are wishes. Every defense in `final/` is backed by an automated test or a repeatable reproduction.
 
-1. **Starter vulnerabilities reproduced (`starter/`):**
-   Running `make test` in `starter/` passes 2 tests in 0.007 s (`arm64-apple-ios17.0-simulator`), confirming both the plaintext `UserDefaults` leak and the Alice → Bob cross-account leak exist before our fix.
+### Starter leaks reproduced
 
-2. **Real-Keychain contract tests (`final/Tests/KeychainLabTests/TokenStoreContractTests.swift`):**
-   Using Swift Testing's parameterized `@Test(..., arguments: TokenStoreBackend.allCases)`, the exact same four contract tests — round-trip save/load, overwrite on duplicate item (`errSecDuplicateItem`), idempotent delete, and Alice/Bob isolation — run against **both** `InMemoryTokenStore` and the **real** `KeychainTokenStore` inside the iOS Simulator test host. Each test uses a unique UUID `service` name and deletes it in `defer` so tests never pollute each other.
+Running `make test` in `starter/` passes 2 tests in `0.007 s` (`arm64-apple-ios17.0-simulator`), confirming both the plaintext `UserDefaults` leak and the Alice-to-Bob cross-account leak exist before any fix.
 
-3. **Account isolation & migration tests (`final/Tests/KeychainLabTests/AccountIsolationTests.swift`):**
-   - Signing in as Alice, saving an item, signing out, and signing in as Bob leaves `viewModel.items` empty.
-   - Signing in writes zero tokens or recovery secrets into `UserDefaults`.
-   - Seeding a legacy `UserDefaults` session and initializing `VaultViewModel` migrates the session into real Keychain and deletes both legacy `UserDefaults` keys.
+### Real-Keychain contract tests
 
-4. **Biometric gate & Secure Enclave boundary tests (`final/Tests/KeychainLabTests/BiometricGateTests.swift`):**
-   - Verifies denial keeps the secret hidden, approval reveals it, sign-out hides it again, `makeBiometricAccessControl()` builds a valid `SecAccessControl`, and `SecureEnclaveKeyManager` reports `.unavailableOnSimulator` honestly on Simulator.
+In [`TokenStoreContractTests.swift`](final/Tests/KeychainLabTests/TokenStoreContractTests.swift), Swift Testing's parameterized `@Test(..., arguments: TokenStoreBackend.allCases)` runs the same four contract tests — round-trip save/load, duplicate overwrite (`errSecDuplicateItem`), idempotent delete, and Alice/Bob isolation — against **both** `InMemoryTokenStore` and the **real** `KeychainTokenStore` inside the Simulator test host. Each test uses a unique UUID `service` name and deletes it in `defer` so tests never pollute each other.
+
+### Account isolation & legacy migration
+
+[`AccountIsolationTests.swift`](final/Tests/KeychainLabTests/AccountIsolationTests.swift) verifies three invariants:
+
+- Signing in as Alice, saving an item, signing out, and signing in as Bob leaves `viewModel.items` empty.
+- Signing in writes zero tokens or recovery secrets into `UserDefaults`.
+- Seeding a legacy `UserDefaults` session and initializing `VaultViewModel` migrates the session into real Keychain and deletes both legacy `UserDefaults` keys.
+
+### Biometric gate & Secure Enclave boundary
+
+[`BiometricGateTests.swift`](final/Tests/KeychainLabTests/BiometricGateTests.swift) verifies denial keeps the secret hidden, approval reveals it, sign-out hides it again, `makeBiometricAccessControl()` builds a valid `SecAccessControl`, and `SecureEnclaveKeyManager` returns `.unavailableOnSimulator` on Simulator.
 
 Running `make test` in `final/` on `arm64-apple-ios17.0-simulator`:
 
@@ -172,16 +191,17 @@ Running `make test` in `final/` on `arm64-apple-ios17.0-simulator`:
 ✔ Test run with 11 tests in 3 suites passed after 0.032 seconds.
 ```
 
-5. **Real-device verification (what Simulator cannot prove):**
-   - **Face ID on Simulator:** In Simulator, enable **Features → Face ID → Enrolled**, tap **Reveal**, then send **Matching Face** vs. **Non-matching Face** to observe both paths.
-   - **Secure Enclave on device:** Connect a physical iPhone (iOS 17+), select your signing team in Xcode, run `final/`, and tap **Sign Challenge with Secure Enclave**. You will see a verified DER-encoded ECDSA signature generated by a hardware-bound P-256 key.
+### What the Simulator cannot prove
+
+- **Face ID prompts:** Enable **Features → Face ID → Enrolled** in Simulator, tap **Reveal**, and trigger **Matching Face** vs. **Non-matching Face** to observe both branches.
+- **Secure Enclave signing:** Connect a physical iPhone (iOS 17+), select your signing team in Xcode, run `final/`, and tap **Sign Challenge with Secure Enclave**. You will get a verified DER-encoded ECDSA signature produced by a hardware-bound P-256 key.
 
 ## Codify it
 
-The chapter distills these rules into two artifacts inside [`final/`](final/):
+A security fix only holds if the next engineer (or agent) cannot quietly reintroduce the shortcut. Two files in [`final/`](final/) lock the standard in:
 
 - **Project law** in [`final/AGENTS.md`](final/AGENTS.md): *Secrets belong to hardware, not property lists* — no credentials in `UserDefaults`, mandatory `*ThisDeviceOnly` Keychain accessibility keyed by `(service, accountID)`, per-account cache isolation, and biometric gating on sensitive reveals.
-- **Portable skill** in [`final/.agents/skills/store-secret/SKILL.md`](final/.agents/skills/store-secret/SKILL.md): project-agnostic rules and acceptance checks for moving any iOS credential into Keychain safely.
+- **Portable skill** in [`final/.agents/skills/store-secret/SKILL.md`](final/.agents/skills/store-secret/SKILL.md): project-agnostic rules and acceptance checks for storing any iOS credential in Keychain safely.
 
 ## The scoreboard
 
@@ -196,19 +216,23 @@ The chapter distills these rules into two artifacts inside [`final/`](final/):
 
 ## Is this worth it yet?
 
-Yes — the moment an app holds *any* user credential, moving from `UserDefaults` to Keychain is table stakes. Still, be honest about the real costs:
+The moment an app holds a single user credential, moving off `UserDefaults` is non-negotiable. Still, expect three real costs:
 
-- **Verbose C-bridged APIs.** `KeychainTokenStore` is ~90 lines of `CFDictionary` casting where `UserDefaultsTokenStore` was 20 lines. Isolating that ugliness in one file behind `TokenStore` is what makes it bearable.
-- **The Keychain-survives-reinstall surprise.** Unlike `UserDefaults`, Keychain items are **not** deleted when a user uninstalls your app. If someone deletes your app and reinstalls it, old Keychain entries may still exist unless you detect a fresh install (for example, checking a first-launch flag in `UserDefaults` and calling `tokenStore.deleteAll()` on first launch).
-- **Hardware testing friction.** Simulator tests your `SecItem*` Keychain queries and `LAContext` prompts, but Secure Enclave key generation (`kSecAttrTokenIDSecureEnclave`) can only be proven on a real device.
+- **Verbose C-bridged APIs.** `KeychainTokenStore` is ~90 lines of `CFDictionary` casting where `UserDefaultsTokenStore` was 20. Containing that ugliness behind `TokenStore` is what keeps the rest of the codebase clean.
+- **Keychain survives app reinstall.** Unlike `UserDefaults`, Keychain items are not wiped when a user deletes your app. On reinstall, stale credentials can quietly log someone back in unless you detect a fresh install (for example, checking a first-launch flag in `UserDefaults` and calling `tokenStore.deleteAll()`).
+- **Hardware verification friction.** Simulator exercises `SecItem*` queries and `LAContext` prompts, but real Secure Enclave key generation (`kSecAttrTokenIDSecureEnclave`) only proves itself on a physical device.
 
 ## The trap this leaves open
 
-Keychain protects your refresh token **at rest**. It does nothing to protect what happens when that token expires and six screens try to refresh it at the exact same millisecond. If your server rotates refresh tokens on use, six concurrent `401` responses trigger six concurrent refresh requests — five fail, reuse detection trips, and your user gets silently logged out. That is Chapter 3 (*Authentication & Token Lifecycles*).
+Keychain protects your refresh token at rest. It says nothing about what happens in flight.
+
+When that token expires and six screens fire requests at the same millisecond, six `401` responses trigger six concurrent refreshes. On a backend that rotates single-use refresh tokens, five fail, reuse detection trips, and your user gets kicked back to login.
+
+That is Chapter 3 (*Authentication & Token Lifecycles*).
 
 ## Hands-on
 
-Compare the vulnerable and hardened versions directly from this chapter's folder:
+Compare the vulnerable and hardened implementations directly:
 
 ```bash
 cd part-4-security-and-privacy/02-keychain-and-secure-enclave
@@ -224,6 +248,6 @@ cd ../final && make test
 
 ### Exercises
 
-1. **Handle Keychain survival across reinstall.** Add a first-launch check (`hasLaunchedBefore` in `UserDefaults`) to `KeychainLabApp` so a freshly reinstalled app calls `tokenStore.deleteAll()` before restoring any session, and write a Swift Testing check proving an orphaned Keychain item is cleared on fresh install.
-2. **Enforce biometrics inside the Keychain itself.** Today `BiometricGate` prompts `LAContext` before revealing `session.recoverySecret`. Store `recoverySecret` in a *separate* Keychain item protected by `LocalAuthenticationBiometricGate.makeBiometricAccessControl()` so iOS itself refuses to return the bytes without a biometric match.
-3. **Test the background-refresh trade-off.** Suppose KeychainLab adds a background sync task that must read the access token while the screen is locked. Change `KeychainTokenStore` to accept an accessibility policy parameter (`WhenUnlockedThisDeviceOnly` vs. `AfterFirstUnlockThisDeviceOnly`) and document in a comment why the weaker class is justified only for that specific item.
+1. **Clear orphaned Keychain items on reinstall.** Add a first-launch check (`hasLaunchedBefore` in `UserDefaults`) to `KeychainLabApp` so a freshly reinstalled app calls `tokenStore.deleteAll()` before restoring any session, and prove it with a Swift Testing check.
+2. **Enforce biometrics inside Keychain itself.** Right now `BiometricGate` prompts `LAContext` before showing `session.recoverySecret`. Store `recoverySecret` in a separate Keychain item guarded by `LocalAuthenticationBiometricGate.makeBiometricAccessControl()` so iOS refuses to return the bytes without a biometric match.
+3. **Make accessibility a deliberate per-item decision.** Suppose KeychainLab adds a background sync task that must read the access token while locked. Parameterize `KeychainTokenStore` to accept an explicit accessibility policy (`WhenUnlockedThisDeviceOnly` vs. `AfterFirstUnlockThisDeviceOnly`) and document why the weaker class is justified only for that item.
