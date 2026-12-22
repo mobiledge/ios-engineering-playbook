@@ -10,9 +10,7 @@ Security isn't a feature you add. It's a boundary you defend.
 
 Eighteen chapters. One concept each. The naive way first, then the right way.
 
-> **Not written yet.** Chapter titles link here as each chapter lands. An earlier lab,
-> [Keychain & Secure Enclave](02-keychain-and-secure-enclave/), mixes five of these concepts. Its code
-> will be split into chapters 01, 04, 05, 07 and 08.
+> **Not written yet.** Chapter titles link here as each chapter lands.
 
 ## Eighteen chapters. Pick any one.
 
