@@ -17,57 +17,73 @@ Eighteen chapters. One concept each. The naive way first, then the right way.
 <pre>
 <b><a href="../README.md">The iOS Engineering Playbook</a> / Part IV · Security &amp; Privacy</b>
 │
-├── <b>Data at rest</b>
+├── <b>Secure Storage</b>
 │   ├── 01 · Keychain Storage         — <em>Secrets belong in the Keychain, never in a property list.</em> (planned)
 │   ├── 02 · Keychain Accessibility   — <em>Every secret declares when it can be read.</em> (planned)
 │   ├── 03 · File Protection          — <em>A locked phone should mean locked files.</em> (planned)
 │   ├── 04 · Account Isolation        — <em>Sign-out ends the data, not just the session.</em> (planned)
-│   ├── 05 · Secret Migration         — <em>Never delete the old copy until the new one reads back.</em> (planned)
-│   └── 06 · Authenticated Encryption — <em>Encryption hides data; only authentication proves nobody changed it.</em> (planned)
+│   └── 05 · Secret Migration         — <em>Never delete the old copy until the new one reads back.</em> (planned)
 │
-├── <b>Hardware &amp; biometrics</b>
-│   ├── 07 · Secure Enclave Keys      — <em>A key that can be copied will be.</em> (planned)
-│   └── 08 · Biometric Binding        — <em>A boolean is not a lock.</em> (planned)
+├── <b>Data Leakage</b>
+│   ├── 06 · Response Caching         — <em>The cache is storage you forgot you had.</em> (planned)
+│   ├── 07 · Log Redaction            — <em>Log the event, never the secret.</em> (planned)
+│   └── 08 · App Switcher Snapshots   — <em>Cover the screen before the system photographs it.</em> (planned)
 │
-├── <b>Auth &amp; network</b>
-│   ├── 09 · PKCE                     — <em>A stolen login code must be worthless.</em> (planned)
-│   ├── 10 · Token Refresh            — <em>A token refresh race is an outage in disguise.</em> (planned)
-│   ├── 11 · Response Caching         — <em>The cache is storage you forgot you had.</em> (planned)
-│   └── 12 · Public-Key Pinning       — <em>Pin the key, and always pack a spare.</em> (planned)
+├── <b>Cryptography</b>
+│   ├── 09 · Authenticated Encryption — <em>Encryption hides data; only authentication proves nobody changed it.</em> (planned)
+│   ├── 10 · Secure Enclave Keys      — <em>A key that can be copied will be.</em> (planned)
+│   └── 11 · Biometric Binding        — <em>A boolean is not a lock.</em> (planned)
 │
-└── <b>App surface &amp; privacy</b>
-    ├── 13 · Log Redaction            — <em>Log the event, never the secret.</em> (planned)
-    ├── 14 · App Switcher Snapshots   — <em>Cover the screen before the system photographs it.</em> (planned)
-    ├── 15 · Deep Link Validation     — <em>A URL is a request, not a command.</em> (planned)
-    ├── 16 · JavaScript Bridges       — <em>Know which page is calling before native code answers.</em> (planned)
-    ├── 17 · Embedded Secrets         — <em>If it ships in the app, it isn't a secret.</em> (planned)
+├── <b>API Security</b>
+│   ├── 12 · PKCE                     — <em>A stolen login code must be worthless.</em> (planned)
+│   ├── 13 · Token Refresh            — <em>A token refresh race is an outage in disguise.</em> (planned)
+│   ├── 14 · Public-Key Pinning       — <em>Pin the key, and always pack a spare.</em> (planned)
+│   └── 15 · Embedded Secrets         — <em>If it ships in the app, it isn't a secret.</em> (planned)
+│
+└── <b>Platform Interaction</b>
+    ├── 16 · Deep Link Validation     — <em>A URL is a request, not a command.</em> (planned)
+    ├── 17 · JavaScript Bridges       — <em>Know which page is calling before native code answers.</em> (planned)
     └── 18 · Permission Minimization  — <em>Ask for the photo, not the library.</em> (planned)
 </pre>
 
 No chapter depends on another. The numbers are shelf order, not a reading order.
 
+## Name the attacker first
+
+You cannot defend against an attacker you haven't named. Part IV has five:
+
+- **In hand:** someone using the phone, like a thief or the next person to sign in on a shared device.
+- **Storage:** someone reading or changing saved data, through a backup, a forensic tool, or a compromised phone.
+- **Network:** a hostile Wi-Fi network, or a proxy whose certificate the phone trusts.
+- **App or web:** another app or page that can open your URLs or load inside your web view.
+- **Binary:** anyone who downloads the app and looks inside it.
+
+The first four are after your user's data. The fifth is usually after your backend.
+
+Some damage needs no attacker. **Over-collection** is taking more data than you need. **Self-inflicted** is breaking things yourself, like a lost session or a mass logout.
+
 ## What each lab breaks, then fixes
 
-| # | Naive way (`starter/`) | Right way (`final/`) | Threat | Proof |
+| Chapter | Naive way (`starter/`) | Right way (`final/`) | Threat | Proof |
 |---|---|---|---|---|
-| 01 | Save token in `UserDefaults` | Save it in the Keychain | Phone | Simulator |
-| 02 | Use default class; background reads fail while locked | Declare the class each item needs | Self-inflicted | iPhone |
-| 03 | Use default class; locked files stay readable after first unlock | Use `.complete` protection | Phone | iPhone |
-| 04 | Share one cache across all users | Isolate cache per account and wipe on sign-out | Phone | Simulator |
-| 05 | Delete old copy even if the save fails | Save, read back, then delete | Self-inflicted | Simulator |
-| 06 | Encrypt without tamper detection | Use `AES.GCM` and reject altered bytes | Phone | Simulator |
-| 07 | Generate an exportable private key | Keep the key inside the Secure Enclave | Phone | iPhone |
-| 08 | Let Face ID flip `isUnlocked = true` | Gate the Keychain item itself with Face ID | Phone | iPhone |
-| 09 | Accept a login code from any caller | Require the PKCE verifier only the app holds | App or web | Simulator |
-| 10 | Let six 401s trigger six refreshes | Coalesce into one refresh shared by all callers | Self-inflicted | Simulator |
-| 11 | Let private responses hit the disk cache | Keep sensitive responses out of disk cache | Phone | Simulator |
-| 12 | Trust any system-installed CA | Pin the server's public key plus a backup | Network | Simulator |
-| 13 | Log the token as `.public` | Keep logged values private by default | Phone | Simulator |
-| 14 | Leave sensitive screens in the app switcher | Cover the screen when the app goes inactive | Phone | Simulator |
-| 15 | Act on any incoming URL | Parse into an allow-listed route or reject | App or web | Simulator |
-| 16 | Let any loaded page call native code | Verify the sender's origin before answering | App or web | Simulator |
-| 17 | Ship an API key in the app | Keep the key on the server | Binary | Mac |
-| 18 | Request full photo library access for one avatar | Use `PhotosPicker` with no permission prompt | Privacy | Simulator |
+| 01 · Keychain Storage | Save token in `UserDefaults` | Save it in the Keychain | Storage | Simulator |
+| 02 · Keychain Accessibility | Use default class; background reads fail while locked | Declare the class each item needs | Self-inflicted | iPhone |
+| 03 · File Protection | Use default class; locked files stay readable after first unlock | Use `.complete` protection | Storage | iPhone |
+| 04 · Account Isolation | Share one cache across all users | Isolate cache per account and wipe on sign-out | In hand | Simulator |
+| 05 · Secret Migration | Delete old copy even if the save fails | Save, read back, then delete | Self-inflicted | Simulator |
+| 06 · Response Caching | Let private responses hit the disk cache | Keep sensitive responses out of disk cache | Storage | Simulator |
+| 07 · Log Redaction | Log the token as `.public` | Keep logged values private by default | Storage | Simulator |
+| 08 · App Switcher Snapshots | Leave sensitive screens in the app switcher | Cover the screen when the app goes inactive | In hand | Simulator |
+| 09 · Authenticated Encryption | Encrypt without tamper detection | Use `AES.GCM` and reject altered bytes | Storage | Simulator |
+| 10 · Secure Enclave Keys | Generate an exportable private key | Keep the key inside the Secure Enclave | Storage | iPhone |
+| 11 · Biometric Binding | Let Face ID flip `isUnlocked = true` | Gate the Keychain item itself with Face ID | In hand | iPhone |
+| 12 · PKCE | Accept a login code from any caller | Require the PKCE verifier only the app holds | App or web | Simulator |
+| 13 · Token Refresh | Let six 401s trigger six refreshes | Coalesce into one refresh shared by all callers | Self-inflicted | Simulator |
+| 14 · Public-Key Pinning | Trust any CA the phone trusts | Pin the server's public key plus a backup | Network | Simulator |
+| 15 · Embedded Secrets | Ship an API key in the app | Keep the key on the server | Binary | Mac |
+| 16 · Deep Link Validation | Act on any incoming URL | Parse into an allow-listed route or reject | App or web | Simulator |
+| 17 · JavaScript Bridges | Let any loaded page call native code | Verify the sender's origin before answering | App or web | Simulator |
+| 18 · Permission Minimization | Request full photo library access for one avatar | Use `PhotosPicker` with no permission prompt | Over-collection | Simulator |
 
 `starter/` is correct everywhere except for the one mistake the chapter is about, so the diff is the lesson:
 
@@ -77,18 +93,9 @@ diff -r starter final
 
 Where a proof needs an **iPhone**, automated tests cover what the Simulator can show and the chapter gives the device steps for the rest. Where it needs a **Mac**, the proof inspects the built binary directly (`strings`, `otool`).
 
-## Name the attacker first
+## Before you call it fixed
 
-You cannot defend against an attacker you haven't named. For most apps there are four:
-
-- **Someone holding the phone:** a thief, or the next person to sign in on a shared device.
-- **Someone on the network:** a hostile Wi-Fi network or a proxy with a trusted certificate.
-- **Another app or web page:** anything that can open your URLs or load inside your web view.
-- **Someone with your binary:** anyone who downloads the app and looks inside it.
-
-The first three are after your user's data. The fourth is usually after your backend. Most chapters stop one of them; the rest prevent over-collection or damage no attacker caused, like a lost session or a mass logout.
-
-Before you call any fix done, answer five questions:
+Answer five questions:
 
 1. Where is the trust boundary?
 2. Who holds the secret, and where does it live?
