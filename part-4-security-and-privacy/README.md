@@ -12,7 +12,7 @@ Eighteen chapters. One concept each. The naive way first, then the right way.
 
 > **Not written yet.** Chapter titles link here as each chapter lands.
 
-## Eighteen chapters. Pick any one.
+## Chapters
 
 <pre>
 <b><a href="../README.md">The iOS Engineering Playbook</a> / Part IV · Security &amp; Privacy</b>
@@ -48,42 +48,42 @@ Eighteen chapters. One concept each. The naive way first, then the right way.
 
 No chapter depends on another. The numbers are shelf order, not a reading order.
 
-## Name the attacker first
+## Threat Model
 
 You cannot defend against an attacker you haven't named. Part IV has five:
 
-- **In hand:** someone using the phone, like a thief or the next person to sign in on a shared device.
+- **Physical Access:** someone using the phone, like a thief or the next person to sign in on a shared device.
 - **Storage:** someone reading or changing saved data, through a backup, a forensic tool, or a compromised phone.
 - **Network:** a hostile Wi-Fi network, or a proxy whose certificate the phone trusts.
-- **App or web:** another app or page that can open your URLs or load inside your web view.
-- **Binary:** anyone who downloads the app and looks inside it.
+- **App or Web:** another app or page that can open your URLs or load inside your web view.
+- **Reverse Engineering:** anyone who downloads the app and looks inside it.
 
 The first four are after your user's data. The fifth is usually after your backend.
 
-Some damage needs no attacker. **Over-collection** is taking more data than you need. **Self-inflicted** is breaking things yourself, like a lost session or a mass logout.
+Some damage needs no attacker. **Excess Permissions** means asking for more access than you need. **Implementation Error** means a bug in your own code, like one that loses a session or logs everyone out.
 
-## What each lab breaks, then fixes
+## Lab Overview
 
 | Chapter | Naive way (`starter/`) | Right way (`final/`) | Threat | Proof |
 |---|---|---|---|---|
 | 01 · Keychain Storage | Save token in `UserDefaults` | Save it in the Keychain | Storage | Simulator |
-| 02 · Keychain Accessibility | Use default class; background reads fail while locked | Declare the class each item needs | Self-inflicted | iPhone |
+| 02 · Keychain Accessibility | Use default class; background reads fail while locked | Declare the class each item needs | Implementation Error | iPhone |
 | 03 · File Protection | Use default class; locked files stay readable after first unlock | Use `.complete` protection | Storage | iPhone |
-| 04 · Account Isolation | Share one cache across all users | Isolate cache per account and wipe on sign-out | In hand | Simulator |
-| 05 · Secret Migration | Delete old copy even if the save fails | Save, read back, then delete | Self-inflicted | Simulator |
+| 04 · Account Isolation | Share one cache across all users | Isolate cache per account and wipe on sign-out | Physical Access | Simulator |
+| 05 · Secret Migration | Delete old copy even if the save fails | Save, read back, then delete | Implementation Error | Simulator |
 | 06 · Response Caching | Let private responses hit the disk cache | Keep sensitive responses out of disk cache | Storage | Simulator |
 | 07 · Log Redaction | Log the token as `.public` | Keep logged values private by default | Storage | Simulator |
-| 08 · App Switcher Snapshots | Leave sensitive screens in the app switcher | Cover the screen when the app goes inactive | In hand | Simulator |
+| 08 · App Switcher Snapshots | Leave sensitive screens in the app switcher | Cover the screen when the app goes inactive | Physical Access | Simulator |
 | 09 · Authenticated Encryption | Encrypt without tamper detection | Use `AES.GCM` and reject altered bytes | Storage | Simulator |
 | 10 · Secure Enclave Keys | Generate an exportable private key | Keep the key inside the Secure Enclave | Storage | iPhone |
-| 11 · Biometric Binding | Let Face ID flip `isUnlocked = true` | Gate the Keychain item itself with Face ID | In hand | iPhone |
-| 12 · PKCE | Accept a login code from any caller | Require the PKCE verifier only the app holds | App or web | Simulator |
-| 13 · Token Refresh | Let six 401s trigger six refreshes | Coalesce into one refresh shared by all callers | Self-inflicted | Simulator |
+| 11 · Biometric Binding | Let Face ID flip `isUnlocked = true` | Gate the Keychain item itself with Face ID | Physical Access | iPhone |
+| 12 · PKCE | Accept a login code from any caller | Require the PKCE verifier only the app holds | App or Web | Simulator |
+| 13 · Token Refresh | Let six 401s trigger six refreshes | Coalesce into one refresh shared by all callers | Implementation Error | Simulator |
 | 14 · Public-Key Pinning | Trust any CA the phone trusts | Pin the server's public key plus a backup | Network | Simulator |
-| 15 · Embedded Secrets | Ship an API key in the app | Keep the key on the server | Binary | Mac |
-| 16 · Deep Link Validation | Act on any incoming URL | Parse into an allow-listed route or reject | App or web | Simulator |
-| 17 · JavaScript Bridges | Let any loaded page call native code | Verify the sender's origin before answering | App or web | Simulator |
-| 18 · Permission Minimization | Request full photo library access for one avatar | Use `PhotosPicker` with no permission prompt | Over-collection | Simulator |
+| 15 · Embedded Secrets | Ship an API key in the app | Keep the key on the server | Reverse Engineering | Mac |
+| 16 · Deep Link Validation | Act on any incoming URL | Parse into an allow-listed route or reject | App or Web | Simulator |
+| 17 · JavaScript Bridges | Let any loaded page call native code | Verify the sender's origin before answering | App or Web | Simulator |
+| 18 · Permission Minimization | Request full photo library access for one avatar | Use `PhotosPicker` with no permission prompt | Excess Permissions | Simulator |
 
 `starter/` is correct everywhere except for the one mistake the chapter is about, so the diff is the lesson:
 
@@ -93,9 +93,9 @@ diff -r starter final
 
 Where a proof needs an **iPhone**, automated tests cover what the Simulator can show and the chapter gives the device steps for the rest. Where it needs a **Mac**, the proof inspects the built binary directly (`strings`, `otool`).
 
-## Before you call it fixed
+## Security Checklist
 
-Answer five questions:
+Before you call a fix done, answer five questions:
 
 1. Where is the trust boundary?
 2. Who holds the secret, and where does it live?
