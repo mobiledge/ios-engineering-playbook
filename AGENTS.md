@@ -9,7 +9,8 @@ its runnable code. Parts never share code.
   tests, so `diff -r starter final` shows the fix.
 - **Part IV** teaches one concept per chapter. `starter/` is correct except for that one mistake; if
   the diff shows a second concept, split the chapter. Chapters share no code and never refer to each
-  other.
+  other, though a group of labs may link to a shared API primer in `part-4-security-and-privacy/`
+  (such as `keychain-services.md`) for the underlying mental model.
 
 ## Every chapter
 

@@ -17,22 +17,23 @@ Eighteen chapters. One concept each. The naive way first, then the right way.
 <pre>
 <b><a href="../README.md">The iOS Engineering Playbook</a> / Part IV · Security &amp; Privacy</b>
 │
-├── <b>Secure Storage</b>
+├── <b>Keychain Services</b>
+│   ├── Primer · <a href="keychain-services.md">Keychain Services</a>    — <em>The operating system owns the vault; your app submits queries.</em>
 │   ├── 01 · <a href="01-keychain-storage/">Keychain Storage</a>         — <em>Secrets belong in the Keychain, never in a property list.</em>
 │   ├── 02 · Keychain Accessibility   — <em>Every secret declares when it can be read.</em> (planned)
-│   ├── 03 · File Protection          — <em>A locked phone should mean locked files.</em> (planned)
-│   ├── 04 · Account Isolation        — <em>Sign-out ends the data, not just the session.</em> (planned)
+│   ├── 03 · Biometric Binding        — <em>A boolean is not a lock.</em> (planned)
+│   ├── 04 · Secure Enclave Keys      — <em>A key that can be copied will be.</em> (planned)
 │   └── 05 · Secret Migration         — <em>Never delete the old copy until the new one reads back.</em> (planned)
 │
-├── <b>Data Leakage</b>
-│   ├── 06 · Response Caching         — <em>The cache is storage you forgot you had.</em> (planned)
-│   ├── 07 · Log Redaction            — <em>Log the event, never the secret.</em> (planned)
-│   └── 08 · App Switcher Snapshots   — <em>Cover the screen before the system photographs it.</em> (planned)
+├── <b>Storage &amp; Cryptography</b>
+│   ├── 06 · File Protection          — <em>A locked phone should mean locked files.</em> (planned)
+│   ├── 07 · Account Isolation        — <em>Sign-out ends the data, not just the session.</em> (planned)
+│   └── 08 · Authenticated Encryption — <em>Encryption hides data; only authentication proves nobody changed it.</em> (planned)
 │
-├── <b>Cryptography</b>
-│   ├── 09 · Authenticated Encryption — <em>Encryption hides data; only authentication proves nobody changed it.</em> (planned)
-│   ├── 10 · Secure Enclave Keys      — <em>A key that can be copied will be.</em> (planned)
-│   └── 11 · Biometric Binding        — <em>A boolean is not a lock.</em> (planned)
+├── <b>Data Leakage</b>
+│   ├── 09 · Response Caching         — <em>The cache is storage you forgot you had.</em> (planned)
+│   ├── 10 · Log Redaction            — <em>Log the event, never the secret.</em> (planned)
+│   └── 11 · App Switcher Snapshots   — <em>Cover the screen before the system photographs it.</em> (planned)
 │
 ├── <b>API Security</b>
 │   ├── 12 · PKCE                     — <em>A stolen login code must be worthless.</em> (planned)
@@ -46,7 +47,7 @@ Eighteen chapters. One concept each. The naive way first, then the right way.
     └── 18 · Permission Minimization  — <em>Ask for the photo, not the library.</em> (planned)
 </pre>
 
-No chapter depends on another. The numbers are shelf order, not a reading order.
+No chapter depends on another. Start with the [Keychain Services primer](keychain-services.md) if you want the mental model up front; each Keychain lab (`01`–`05`) then turns one knob at a time.
 
 ## Threat Model
 
@@ -68,15 +69,15 @@ Some damage needs no attacker. **Excess Permissions** means asking for more acce
 |---|---|---|---|---|
 | 01 · [Keychain Storage](01-keychain-storage/) | Save token in `UserDefaults` | Save it in the Keychain | Storage | Simulator |
 | 02 · Keychain Accessibility | Use default class; background reads fail while locked | Declare the class each item needs | Implementation Error | iPhone |
-| 03 · File Protection | Use default class; locked files stay readable after first unlock | Use `.complete` protection | Storage | iPhone |
-| 04 · Account Isolation | Share one cache across all users | Isolate cache per account and wipe on sign-out | Physical Access | Simulator |
+| 03 · Biometric Binding | Let Face ID flip `isUnlocked = true` | Gate the Keychain item itself with Face ID | Physical Access | iPhone |
+| 04 · Secure Enclave Keys | Generate an exportable private key | Keep the key inside the Secure Enclave | Storage | iPhone |
 | 05 · Secret Migration | Delete old copy even if the save fails | Save, read back, then delete | Implementation Error | Simulator |
-| 06 · Response Caching | Let private responses hit the disk cache | Keep sensitive responses out of disk cache | Storage | Simulator |
-| 07 · Log Redaction | Log the token as `.public` | Keep logged values private by default | Storage | Simulator |
-| 08 · App Switcher Snapshots | Leave sensitive screens in the app switcher | Cover the screen when the app goes inactive | Physical Access | Simulator |
-| 09 · Authenticated Encryption | Encrypt without tamper detection | Use `AES.GCM` and reject altered bytes | Storage | Simulator |
-| 10 · Secure Enclave Keys | Generate an exportable private key | Keep the key inside the Secure Enclave | Storage | iPhone |
-| 11 · Biometric Binding | Let Face ID flip `isUnlocked = true` | Gate the Keychain item itself with Face ID | Physical Access | iPhone |
+| 06 · File Protection | Use default class; locked files stay readable after first unlock | Use `.complete` protection | Storage | iPhone |
+| 07 · Account Isolation | Share one cache across all users | Isolate cache per account and wipe on sign-out | Physical Access | Simulator |
+| 08 · Authenticated Encryption | Encrypt without tamper detection | Use `AES.GCM` and reject altered bytes | Storage | Simulator |
+| 09 · Response Caching | Let private responses hit the disk cache | Keep sensitive responses out of disk cache | Storage | Simulator |
+| 10 · Log Redaction | Log the token as `.public` | Keep logged values private by default | Storage | Simulator |
+| 11 · App Switcher Snapshots | Leave sensitive screens in the app switcher | Cover the screen when the app goes inactive | Physical Access | Simulator |
 | 12 · PKCE | Accept a login code from any caller | Require the PKCE verifier only the app holds | App or Web | Simulator |
 | 13 · Token Refresh | Let six 401s trigger six refreshes | Coalesce into one refresh shared by all callers | Implementation Error | Simulator |
 | 14 · Public-Key Pinning | Trust any CA the phone trusts | Pin the server's public key plus a backup | Network | Simulator |

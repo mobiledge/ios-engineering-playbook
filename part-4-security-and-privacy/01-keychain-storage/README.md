@@ -2,6 +2,8 @@
 
 *Secrets belong in the Keychain, never in a property list.*
 
+> **New to Keychain Services?** Read the 5-minute [Keychain Services mental model](../keychain-services.md) first—this chapter uses its four core operations (`SecItemAdd`, `SecItemCopyMatching`, `SecItemUpdate`, `SecItemDelete`) and `OSStatus`.
+
 When someone signs in to your app, your server sends back a **refresh token**. It's a long string of text. Your app sends it back to the server later. That way, the user doesn't have to type their password again.
 
 Most servers only check that the token is valid. They don't check who sent it.
@@ -62,761 +64,164 @@ Let's look at an example. A user backs up their iPhone to a computer. They don't
 
 iOS has another place to save things, and this one is made for secrets. It's called the **Keychain**.
 
-# **Keychain Services API**
+With `UserDefaults`, the token sits in a file in your app's folder. With the Keychain, your app never touches the file. It has to ask iOS for the token.
 
-*The operating system owns the vault. Your app gets a key.*
+Each time your app asks, three things happen: [[4]](#sources)
 
-The first thing to understand about Keychain is that it isn't a Swift storage framework.
+1. **iOS checks which app is asking.** Every app carries a signed identity. If the request comes from another developer's app, iOS refuses.
+2. **iOS unscrambles that one token.** To do this, it needs the Secure Enclave. That's a separate processor inside the iPhone that protects the keys.
+3. **iOS hands the token to your app.**
 
-It's a **system security service exposed through a C API**.
+Now think about that backup again. It still copies the token, but this time the copy stays scrambled. The key never leaves the phone. So nobody can read the token from the backup. [[3]](#sources)
 
-Apple calls this API **Keychain Services**.
+## Switching takes one line
 
-Swift is simply the language you're using to communicate with it.
+In our app, only one line decides where the token is saved. So that's the only line we change:
 
-Once you understand that, the API becomes much easier to reason about.
-
-## **1. The architecture**
-
-Think of a Keychain operation as a conversation between three parties.
-
-**Your iOS application**
-
-Swift code · Keychain wrapper · Security framework
-
-Security API · SecItem functions
-
-**Keychain Services**
-
-Item lookup · Access policies · Security checks
-
-**iOS security infrastructure**
-
-Protected storage · Encryption · Data protection
-
-Your application doesn't directly manipulate the underlying Keychain database.
-
-It submits requests. The operating system evaluates them and returns a result.
-
-This distinction matters: **your app requests access. It doesn't grant itself access.**
-
-## **2. The API has two building blocks**
-
-Almost everything you'll do with Keychain revolves around two concepts:
-
-1. Keychain items.
-2. Query dictionaries.
-
-### **Keychain items**
-
-An item is a piece of information stored in Keychain.
-
-Apple supports several item classes.
-
-| Item class                  | What it stores                     |
-| --------------------------- | ---------------------------------- |
-| `kSecClassGenericPassword`  | Passwords, tokens, secrets         |
-| `kSecClassInternetPassword` | Internet credentials               |
-| `kSecClassKey`              | Cryptographic keys                 |
-| `kSecClassCertificate`      | Digital certificates               |
-| `kSecClassIdentity`         | Certificate + private key identity |
-
-For everyday iOS application development, you'll encounter `kSecClassGenericPassword` most frequently.
-
-For example:
-
-- Access tokens
-- Refresh tokens
-- API credentials
-- User passwords
-- Encryption secrets
-
-### **Query dictionaries**
-
-Keychain uses dictionaries to describe what you want to do.
-
-A query isn't SQL. It's a collection of attributes and instructions.
-
-For example:
-
-```
-let query: [String: Any] = [
-    kSecClass as String: kSecClassGenericPassword,
-    kSecAttrService as String: "com.example.myapp",
-    kSecAttrAccount as String: "accessToken"
-]
+```diff
+ static func makeTokenStore() -> any TokenStore {
+-    UserDefaultsTokenStore()
++    KeychainTokenStore()
+ }
 ```
 
-This describes an item using three attributes:
+The rest of the app doesn't notice. It only knows that it can save, load and delete a token. It doesn't know where the token goes.
 
-| Attribute         | Meaning                    |
-| ----------------- | -------------------------- |
-| `kSecClass`       | What kind of item?         |
-| `kSecAttrService` | Which application service? |
-| `kSecAttrAccount` | Which account or secret?   |
+The new code is in [`KeychainTokenStore.swift`](final/Sources/KeychainTokenStore.swift). It has three jobs, so let's take them one at a time.
 
-Think of these as the item's identity.
+### Saving: update the token, or add it if it's new
 
-The actual secret is stored separately as `kSecValueData`.
+The Keychain works like a table. Each secret is one row.
 
-## **3. The four operations**
+To find your row, iOS needs three things: the kind of item, a service name and an account name. Together, they work like a label:
 
-There are only four fundamental operations in the `SecItem` API.
-
-# **01**
-
-**SecItemAdd**
-
-Create a new item.
-
-# **02**
-
-**SecItemCopyMatching**
-
-Find and retrieve an existing item.
-
-# **03**
-
-**SecItemUpdate**
-
-Modify an existing item.
-
-# **04**
-
-**SecItemDelete**
-
-Remove an existing item.
-
-Let's understand what each one actually does.
-
-### **A. SecItemAdd: Save a secret**
-
-You provide:
-
-- The item type.
-- Its identifying attributes.
-- The secret itself.
-- Its accessibility requirements.
-
-```
-func save(token: String) throws {
-    let query: [String: Any] = [
-        kSecClass as String:
-            kSecClassGenericPassword,
-
-        kSecAttrService as String:
-            "com.example.myapp",
-
-        kSecAttrAccount as String:
-            "accessToken",
-
-        kSecAttrAccessible as String:
-            kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-
-        kSecValueData as String:
-            Data(token.utf8)
+```swift
+private var item: [CFString: Any] {
+    [
+        kSecClass: kSecClassGenericPassword,
+        kSecAttrService: "com.iosplaybook.keychain-storage",
+        kSecAttrAccount: "refreshToken"
     ]
-
-    let status = SecItemAdd(
-        query as CFDictionary,
-        nil
-    )
-
-    guard status == errSecSuccess else {
-        throw KeychainError.operationFailed(status)
-    }
 }
 ```
 
-Notice something important.
+Now we can save. First, we try to update the row. If there's no row yet, we add one:
 
-`SecItemAdd` doesn't overwrite an existing item.
+```swift
+let secret = Data(token.utf8)
 
-If you try to save another item with the same identity, Keychain returns:
-
+var status = SecItemUpdate(item as CFDictionary, [kSecValueData: secret] as CFDictionary)
+if status == errSecItemNotFound {
+    var newItem = item
+    newItem[kSecValueData] = secret
+    status = SecItemAdd(newItem as CFDictionary, nil)
+}
+guard status == errSecSuccess else { throw KeychainError(status: status) }
 ```
-errSecDuplicateItem
-```
 
-This is intentional. Adding and updating are different operations.
+You could delete the old row and add a new one instead. But then there's a moment with no token at all. If the app closes in that moment, the user is signed out.
 
-### **B. SecItemCopyMatching: Retrieve a secret**
+### Loading: "no token" is not the same as "can't read it now"
 
-This function has an interesting name.
+Sometimes there's no token. That's normal. It means the user hasn't signed in.
 
-It doesn't simply return a value. It searches Keychain using your query and places the result into an output parameter.
+Other times there is a token, but iOS can't give it to you yet. For example, your app might run in the background while the phone is locked. The token is still there. But iOS won't unscramble it until the phone is unlocked.
 
-```
-func readToken() throws -> String? {
+These two cases need different answers. So we return `nil` only when there's no token. For anything else, we report an error:
 
-    let query: [String: Any] = [
-        kSecClass as String:
-            kSecClassGenericPassword,
-
-        kSecAttrService as String:
-            "com.example.myapp",
-
-        kSecAttrAccount as String:
-            "accessToken",
-
-        kSecReturnData as String:
-            true,
-
-        kSecMatchLimit as String:
-            kSecMatchLimitOne
-    ]
-
-    var result: CFTypeRef?
-
-    let status = SecItemCopyMatching(
-        query as CFDictionary,
-        &result
-    )
-
-    guard status != errSecItemNotFound else {
-        return nil
-    }
-
-    guard status == errSecSuccess,
-          let data = result as? Data,
-          let token = String(data: data, encoding: .utf8)
-    else {
-        throw KeychainError.operationFailed(status)
-    }
-
-    return token
+```swift
+if status == errSecItemNotFound { return nil }
+guard status == errSecSuccess, let data = result as? Data else {
+    throw KeychainError(status: status)
 }
 ```
 
-Two things deserve attention.
+Here's why this matters. Imagine we returned `nil` for both. The user locks their phone, and the app thinks they signed out.
 
-**1.&#x20;**`kSecReturnData`
+### Deleting: say "signed out" only when it's true
 
-You're explicitly asking Keychain to return the stored secret.
+When the user signs out, we delete the token first. Only then do we show them as signed out (in [`SessionModel.swift`](final/Sources/SessionModel.swift)):
 
-Without it, you might find the item but not retrieve its contents.
-
-**2.&#x20;**`kSecMatchLimitOne`
-
-You're asking for one matching item.
-
-Keychain can return multiple matching items, so this controls the result.
-
-The result itself is a `CFTypeRef?`, an opaque Core Foundation reference. You cast it into the expected Swift type.
-
-### **C. SecItemUpdate: Change a secret**
-
-Here's where the API's design becomes particularly interesting.
-
-Update takes two dictionaries.
-
-- First dictionary: Find the item.
-- Second dictionary: Change its attributes or value.
-
-```
-func updateToken(_ token: String) throws {
-
-    let query: [String: Any] = [
-        kSecClass as String:
-            kSecClassGenericPassword,
-
-        kSecAttrService as String:
-            "com.example.myapp",
-
-        kSecAttrAccount as String:
-            "accessToken"
-    ]
-
-    let attributes: [String: Any] = [
-        kSecValueData as String:
-            Data(token.utf8)
-    ]
-
-    let status = SecItemUpdate(
-        query as CFDictionary,
-        attributes as CFDictionary
-    )
-
-    guard status == errSecSuccess else {
-        throw KeychainError.operationFailed(status)
-    }
-}
+```swift
+try store.delete()
+isSignedIn = false
 ```
 
-The first dictionary identifies the item.
+The order matters. If the delete fails, the token is still on the phone. The user should see an error, not a sign-in screen.
 
-The second describes the modification.
+## How we know it worked
 
-This separation is fundamental to understanding Keychain.
+Both versions of the app run the same five tests. One of them matters most.
 
-### **D. SecItemDelete: Remove a secret**
+It signs in, then searches everything the app saved in `UserDefaults`. If it finds the token, it fails.
 
-Deletion only needs an identification query.
-
-```
-func deleteToken() throws {
-
-    let query: [String: Any] = [
-        kSecClass as String:
-            kSecClassGenericPassword,
-
-        kSecAttrService as String:
-            "com.example.myapp",
-
-        kSecAttrAccount as String:
-            "accessToken"
-    ]
-
-    let status = SecItemDelete(
-        query as CFDictionary
-    )
-
-    guard status == errSecSuccess ||
-          status == errSecItemNotFound
-    else {
-        throw KeychainError.operationFailed(status)
-    }
-}
+```bash
+make -C starter test   # fails: this is the leak
+make -C final test     # passes
 ```
 
-Treating an already absent item as successfully deleted is a useful application-level convention.
-
-## **4. Understand the query dictionary**
-
-This is probably the most important part of the entire API.
-
-Keychain dictionaries contain several different kinds of information. Don't treat them all as interchangeable.
-
-| Category       | Examples                             | Purpose                          |
-| -------------- | ------------------------------------ | -------------------------------- |
-| Item class     | `kSecClass`                          | What are we storing?             |
-| Identity       | `kSecAttrService`, `kSecAttrAccount` | Which item?                      |
-| Value          | `kSecValueData`                      | What is the secret?              |
-| Accessibility  | `kSecAttrAccessible`                 | When can it be accessed?         |
-| Access control | `kSecAttrAccessControl`              | What authentication is required? |
-| Return options | `kSecReturnData`                     | What should be returned?         |
-| Search options | `kSecMatchLimit`                     | How should results be selected?  |
-
-Here's a useful distinction:
-
-**An item has an identity.**
-
-IDENTITY
-
-`GenericPassword + Service + Account`
-
-STORED VALUE
-
-`Data("eyJhbGciOi...")`
-
-PROTECTION POLICY
-
-`WhenUnlockedThisDeviceOnly`
-
-The identity tells Keychain which item you're talking about.
-
-The value is what you're storing.
-
-The protection policy determines the conditions under which the system permits access.
-
-Apple's documentation: [Keychain items](https://developer.apple.com/documentation/security/keychain-items?changes=__3\&utm_source=chatgpt.com).
-
-## **5. Accessibility: When can the secret be accessed?**
-
-Storing something securely is not enough.
-
-You must also decide when it should be available.
-
-This is controlled by `kSecAttrAccessible`.
-
-The most important options:
-
-| Attribute                        | Access condition                               |
-| -------------------------------- | ---------------------------------------------- |
-| `WhenUnlocked`                   | Device must be unlocked                        |
-| `WhenUnlockedThisDeviceOnly`     | Unlocked, not migrated to another device       |
-| `AfterFirstUnlock`               | Available after first unlock following reboot  |
-| `AfterFirstUnlockThisDeviceOnly` | Same, but not migrated                         |
-| `WhenPasscodeSetThisDeviceOnly`  | Requires a passcode; restricted to this device |
-
-A practical example:
-
-```
-kSecAttrAccessible as String:
-    kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+```text
+starter  ✘ Test "Signing in keeps the token out of UserDefaults" failed
+final    ✔ Test "Signing in keeps the token out of UserDefaults" passed
 ```
 
-This is a reasonable starting point for a sensitive authentication token that only needs to be accessed while the user is using the app.
+`starter/` is supposed to fail. That failure is the leak, caught by a test.
 
-But consider a background refresh operation.
+But what if the search itself is broken? Then it would find nothing, and the test would pass for the wrong reason. So another test saves a fake secret on purpose. It checks that the search finds it.
 
-The device might be locked.
+You can also look for yourself. Run `make -C final open`, run the app, tap **Sign In**, then paste this:
 
-You may need an `AfterFirstUnlock` policy instead.
-
-**Security is a negotiation between protection and availability.**
-
-Choose the most restrictive policy that still supports the application's requirements.
-
-Apple reference: [Restricting Keychain item accessibility](https://developer.apple.com/documentation/security/restricting-keychain-item-accessibility?utm_source=chatgpt.com).
-
-## **6. Access control: Who can retrieve the secret?**
-
-Accessibility answers:
-
-*When can the item be accessed?*
-
-Access control answers:
-
-*What must happen before the item can be accessed?*
-
-This is where Keychain becomes particularly powerful.
-
-You can require:
-
-- Device passcode.
-- Biometric authentication.
-- User presence.
-- A particular biometric enrollment state.
-
-The API responsible is `SecAccessControl`.
-
-### **Example: Require Face ID or Touch ID**
-
-```
-var error: Unmanaged<CFError>?
-
-guard let accessControl = SecAccessControlCreateWithFlags(
-    nil,
-    kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
-    .biometryCurrentSet,
-    &error
-) else {
-    throw error!.takeRetainedValue()
-}
-
-let query: [String: Any] = [
-    kSecClass as String: kSecClassGenericPassword,
-    kSecAttrService as String: "com.example.myapp",
-    kSecAttrAccount as String: "privateToken",
-    kSecAttrAccessControl as String: accessControl,
-    kSecValueData as String: Data(token.utf8)
-]
-
-let status = SecItemAdd(query as CFDictionary, nil)
+```bash
+ID=com.iosplaybook.keychain-storage.final
+plutil -p "$(xcrun simctl get_app_container booted $ID data)/Library/Preferences/$ID.plist"
 ```
 
-Look at this flag:
+On a fresh install, you'll see "no such file". The app saved nothing in `UserDefaults`, so the file was never created.
 
-```
-.biometryCurrentSet
-```
+These tests have one limit. The Simulator isn't a real iPhone. So they prove that the token left `UserDefaults`. They don't prove how well an iPhone protects the Keychain. For that, we're relying on Apple's documentation.
 
-It means the item is tied to the currently enrolled biometric set.
+## What the Keychain costs you
 
-If the user changes their biometric enrollment, access to that item is invalidated.
+**You write more code.** Our storage file grows from 17 lines to 53.
 
-Other useful flags:
+**You handle more errors.** Any Keychain call can fail, so your app needs to be ready for that.
 
-| Flag                  | Meaning                          |
-| --------------------- | -------------------------------- |
-| `.biometryAny`        | Any enrolled biometric           |
-| `.biometryCurrentSet` | Current biometric enrollment     |
-| `.userPresence`       | Biometric or device passcode     |
-| `.devicePasscode`     | Device passcode                  |
-| `.privateKeyUsage`    | Restricts private-key operations |
+**The token stays after the app is deleted.** Deleting an app deletes its folder, but the token isn't in that folder. It's in the Keychain, which belongs to iOS. So if the user installs the app again, they're still signed in. We saw this happen on an iOS 26.5 Simulator.
 
-The important distinction:
+If you don't want that, save a small "has launched" note in `UserDefaults`. The note is deleted with the app. So if the note is missing, this is a new install, and you can delete the old token.
 
-`kSecAttrAccessible`**&#x20;controls availability.&#x20;**`SecAccessControl`**&#x20;imposes authentication requirements.**
+Add that note in the same release that moves the token to the Keychain. If you add it later, people who update won't have the note either. You'd sign them out by mistake.
 
-When retrieving an item protected by biometric authentication, Keychain can trigger the system authentication interface as part of the operation.
+## What this doesn't fix
 
-You don't implement Face ID yourself. You configure the policy and let the operating system enforce it.
+**Old copies of the token.** If your app already saves tokens in `UserDefaults`, they stay there after an update. You have to delete them yourself.
 
-Apple reference: [SecAccessControlCreateFlags](https://developer.apple.com/documentation/security/secaccesscontrolcreateflags?utm_source=chatgpt.com).
+**When the token can be read, and where it can go.** By default, your app can read the token only while the phone is unlocked. The token can also move to the user's next phone, through a backup that has a password. [[5]](#sources) Check that this is what you want.
 
-## **7. Keychain sharing: Access Groups**
+**Other code inside your app.** iOS checks which app is asking, not which part of the app. Say you add someone else's code, like an analytics library. That code can read the token too.
 
-Your app isn't necessarily the only app that can access a Keychain item.
+## How to fix your own app
 
-Apple supports sharing Keychain items between applications belonging to the same developer team, through **Keychain Access Groups**.
+1. **Find what you save.** This lists every place your code uses `UserDefaults`:
 
-Imagine you have:
+   ```bash
+   grep -rnE 'UserDefaults|@AppStorage' --include='*.swift' .
+   ```
 
-- Main banking app
-- Banking widget
-- Banking app extension
+2. **Pick out the secrets.** A theme can stay. A token, password or recovery code has to move. Saving it as JSON doesn't hide it, so check for that too.
+3. **Copy two files:** [`TokenStore.swift`](final/Sources/TokenStore.swift) and [`KeychainTokenStore.swift`](final/Sources/KeychainTokenStore.swift). Change the service name to your own.
+4. **Switch the one line** that decides where the token is saved.
+5. **Delete the old copy** from `UserDefaults`, but only after the Keychain save has worked.
+6. **Add the test.** Copy `preferencesContain` from [`TokenStorageTests.swift`](final/Tests/TokenStorageTests.swift), and run it after your own sign-in.
 
-You might want all three to access the same authentication credential.
+Start with the first step. It shows you whether you have this problem.
 
-You configure a shared Keychain Access Group in Xcode's Signing & Capabilities.
+## Sources
 
-Then specify it when creating an item:
+1. Apple Platform Security, [Data Protection overview](https://support.apple.com/guide/security/data-protection-overview-secf6276da8a/web)
+2. Apple, [UserDefaults](https://developer.apple.com/documentation/foundation/userdefaults)
+3. Apple Platform Security, [Keybags for Data Protection](https://support.apple.com/guide/security/keybags-for-data-protection-sec6483d5760/web)
+4. Apple Platform Security, [Keychain data protection](https://support.apple.com/guide/security/keychain-data-protection-secb0694df1a/web)
+5. Apple, [kSecAttrAccessibleWhenUnlocked](https://developer.apple.com/documentation/security/ksecattraccessiblewhenunlocked)
 
-```
-kSecAttrAccessGroup as String:
-    "TEAMID.com.example.shared"
-```
-
-The other applications must have the appropriate entitlement too.
-
-**Shared Keychain**
-
-Main app
-
-Widget
-
-Extension
-
-**Shared Keychain Access Group**
-
-Common credentials, governed by entitlements and item access policies
-
-This is useful for app extensions, widgets and applications that form part of a larger product.
-
-It is not automatic. The entitlement must authorize the group.
-
-## **8. iCloud Keychain synchronization**
-
-Keychain items can also be synchronized between a user's Apple devices.
-
-This is controlled by:
-
-```
-kSecAttrSynchronizable as String: true
-```
-
-For example, an eligible credential could be available across an iPhone and iPad signed into the same Apple Account.
-
-But synchronization introduces an important trade-off.
-
-| Device-only                                 | Synchronizable                      |
-| ------------------------------------------- | ----------------------------------- |
-| Remains on the originating device           | Can sync across eligible devices    |
-| Uses `ThisDeviceOnly` accessibility options | Cannot use `ThisDeviceOnly` options |
-| Smaller exposure surface                    | Greater availability                |
-
-Not every Keychain item is suitable for synchronization.
-
-For example, a device-bound private key or a secret that must never leave a particular device should not be synchronized.
-
-## **9. OSStatus: Understanding Keychain errors**
-
-Keychain doesn't throw Swift errors.
-
-Its functions return an `OSStatus` integer.
-
-You need to interpret that result.
-
-Some important codes:
-
-| Status                        | Meaning                              |
-| ----------------------------- | ------------------------------------ |
-| `errSecSuccess`               | Operation succeeded                  |
-| `errSecItemNotFound`          | No matching item                     |
-| `errSecDuplicateItem`         | Item already exists                  |
-| `errSecInteractionNotAllowed` | Interaction is currently unavailable |
-| `errSecAuthFailed`            | Authentication failed                |
-| `errSecParam`                 | Invalid parameter                    |
-| `errSecMissingEntitlement`    | Required entitlement missing         |
-
-For debugging, Apple provides:
-
-```
-let message = SecCopyErrorMessageString(
-    status,
-    nil
-) as String?
-```
-
-This converts an `OSStatus` into a human-readable error message.
-
-One important design decision:
-
-Don't expose raw `OSStatus` values throughout your application.
-
-Translate them into meaningful domain errors.
-
-For example:
-
-```
-enum KeychainError: Error {
-    case itemNotFound
-    case duplicateItem
-    case authenticationFailed
-    case interactionNotAllowed
-    case missingEntitlement
-    case operationFailed(OSStatus)
-}
-```
-
-Your repository should speak application language, not Security framework language.
-
-## **10. A few implementation details that matter**
-
-There are some aspects of the API that are easy to overlook.
-
-### **A. Keychain operations are synchronous**
-
-`SecItemAdd`, `SecItemCopyMatching`, `SecItemUpdate` and `SecItemDelete` are synchronous calls.
-
-They block the calling thread.
-
-That means you shouldn't casually perform them on the main thread, particularly when designing an authentication flow.
-
-Apple explicitly documents this performance consideration for both adding and retrieving items.&#x20;
-
-[image](https://www.google.com/s2/favicons?domain=https://developer.apple.com\&sz=32)
-
-Apple Developer Documentation+1
-
-
-
-With Swift concurrency, you can isolate the operations:
-
-```
-actor KeychainService {
-    func readToken() throws -> String? {
-        // SecItemCopyMatching(...)
-    }
-
-    func saveToken(_ token: String) throws {
-        // SecItemAdd(...)
-    }
-}
-```
-
-An actor provides isolation, but remember that actor isolation alone doesn't guarantee background execution. For expensive or potentially blocking operations, explicitly use a background execution strategy.
-
-### **B. Adding isn't the same as upserting**
-
-A common mistake is assuming that calling `SecItemAdd` twice replaces the existing value.
-
-It doesn't.
-
-A typical save-or-update strategy is:
-
-1. Attempt `SecItemAdd`.
-2. If the result is `errSecDuplicateItem`, call `SecItemUpdate`.
-3. Handle all other errors.
-
-This is commonly called an *upsert*.
-
-### **C. Don't store everything in Keychain**
-
-Keychain is designed for small, sensitive pieces of information.
-
-It isn't a general-purpose database.
-
-Good candidates:
-
-- Authentication tokens
-- Passwords
-- Encryption keys
-- Private cryptographic material
-
-Poor candidates:
-
-- User profiles
-- Large JSON documents
-- Cached API responses
-- Application preferences
-
-Use the right storage mechanism for the right data.
-
-## **11. How I'd structure this in a real iOS application**
-
-I wouldn't allow individual ViewModels to call `SecItemAdd` or `SecItemCopyMatching`.
-
-I'd hide the Security framework behind a small abstraction.
-
-**ViewModel**
-
-Requests a token
-
-**AuthenticationRepository**
-
-Owns authentication state and token lifecycle
-
-**KeychainService**
-
-Provides a Swift-friendly storage interface
-
-**Security.framework**
-
-SecItemAdd · SecItemCopyMatching · SecItemUpdate · SecItemDelete
-
-The abstraction might look like this:
-
-```
-protocol SecureStorage {
-    func save(
-        _ data: Data,
-        for key: String
-    ) async throws
-
-    func read(
-        for key: String
-    ) async throws -> Data?
-
-    func delete(
-        for key: String
-    ) async throws
-}
-```
-
-The implementation knows about:
-
-- `Security.framework`
-- Query dictionaries
-- Accessibility policies
-- Access control
-- OSStatus
-- Core Foundation bridging
-
-The rest of the application doesn't.
-
-This is a useful application of dependency inversion: your authentication logic depends on a storage contract, not Apple's low-level API.
-
-## **12. The complete mental model**
-
-Here's what I'd want you to remember when working with Keychain.
-
-| Concept                          | API                                  |
-| -------------------------------- | ------------------------------------ |
-| What am I storing?               | `kSecClass`                          |
-| How do I identify it?            | `kSecAttrService`, `kSecAttrAccount` |
-| What am I storing inside it?     | `kSecValueData`                      |
-| When can I access it?            | `kSecAttrAccessible`                 |
-| What authentication is required? | `SecAccessControl`                   |
-| Can other apps access it?        | `kSecAttrAccessGroup`                |
-| Can it sync across devices?      | `kSecAttrSynchronizable`             |
-| How do I save it?                | `SecItemAdd`                         |
-| How do I retrieve it?            | `SecItemCopyMatching`                |
-| How do I modify it?              | `SecItemUpdate`                      |
-| How do I remove it?              | `SecItemDelete`                      |
-
-## **What to study next**
-
-I'd divide the deeper Keychain landscape into four subjects:
-
-1. **Keychain Services:** Item classes, attributes, queries, CRUD and OSStatus.
-2. **Data Protection:** Encryption, Secure Enclave, device passcode and accessibility.
-3. **Authentication:** LocalAuthentication, Face ID, Touch ID and `SecAccessControl`.
-4. **Application Architecture:** Keychain wrappers, repositories, token lifecycle and shared access groups.
-
-These are related, but they aren't the same subject.
-
-In particular, don't confuse Keychain with Secure Enclave. Keychain is a credential and secret management service. Secure Enclave is a hardware-backed security subsystem that can protect cryptographic keys and perform certain operations without exposing private key material.
-
-**The key idea: Keychain doesn't just store secrets. It lets you define the conditions under which those secrets can be used.**
-
-That's the part worth understanding deeply.
-
-Useful Apple documentation:
-
-- [Keychain Services overview](https://developer.apple.com/documentation/security/keychain-items?changes=__3\&utm_source=chatgpt.com)
-- [Restricting Keychain item accessibility](https://developer.apple.com/documentation/security/restricting-keychain-item-accessibility?utm_source=chatgpt.com)
-- [SecItemAdd](https://developer.apple.com/documentation/security/secitemadd%28_%3A_%3A%29?changes=__3\&utm_source=chatgpt.com)
-- [SecItemCopyMatching](https://developer.apple.com/documentation/security/secitemcopymatching%28_%3A_%3A%29?utm_source=chatgpt.com)
+Part of [Part IV · Security & Privacy](../README.md).
