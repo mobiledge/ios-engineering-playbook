@@ -2,11 +2,9 @@
 
 *Secrets belong in the Keychain, never in a property list.*
 
-If your app saves its login token in `UserDefaults`, that token is sitting in an unencrypted file.
+If your app saves its refresh token in `UserDefaults`, anyone who gets a readable copy of that file gets the token.
 
-Apple says so in its own docs: "The defaults system stores information on disk in an unencrypted format." [[1]](#sources)
-
-A login token works like a password. Whoever copies it can act as your user until it expires or you cancel it.
+Most servers don't check who sends a refresh token, only that it's valid. A copy works as well as the original until it expires or you revoke it.
 
 You're going to see the leak, fix it, and add a test that stops it from coming back.
 
@@ -46,7 +44,9 @@ plutil -p "$(xcrun simctl get_app_container booted $ID data)/Library/Preferences
 
 **That's the full token, in plain text.**
 
-On a real phone, backups include this file. If the user didn't encrypt the backup, the file isn't encrypted either. [[2]](#sources)
+iOS encrypts your app's files on the phone, but decrypts them for anything allowed to read them. [[1]](#sources) That includes backups.
+
+`UserDefaults` adds no encryption of its own. [[2]](#sources) In a backup without a password, the token is plain text. [[3]](#sources)
 
 *"I save mine as JSON data, so I'm fine."*
 
@@ -56,9 +56,15 @@ You're not. `plutil` prints data as shortened hex, but the token is still in the
 
 ## 2. Move it to the Keychain
 
-The Keychain is an encrypted database that iOS runs for you. It lives outside your app's folder, and iOS decides which apps can read each item. [[3]](#sources)
+With `UserDefaults`, the token sits in a file in your app's folder. With the Keychain, your app never touches the file.
 
-Even in an unencrypted backup, Keychain items stay locked with a key tied to that one phone. [[2]](#sources)
+It asks a system process called `securityd`, which does three things: [[4]](#sources)
+
+1. **Checks which app is asking**, using the identity signed into the app.
+2. **Decrypts that one item.** This needs the Secure Enclave, a separate processor in the iPhone, so having the file isn't enough.
+3. **Returns the value** to your app.
+
+That's why a backup without a password doesn't leak it. The item is copied still encrypted, and the key never leaves the phone. [[3]](#sources)
 
 The app changes by **one line**:
 
@@ -75,15 +81,33 @@ The new code is in [`KeychainTokenStore.swift`](final/Sources/KeychainTokenStore
 
 **Save: update first, add if it's missing.**
 
+A Keychain item is a row in a database. Three values identify the row: its type, a service name and an account name.
+
 ```swift
-var status = SecItemUpdate(item as CFDictionary, value as CFDictionary)
+private var item: [CFString: Any] {
+    [
+        kSecClass: kSecClassGenericPassword,
+        kSecAttrService: "com.iosplaybook.keychain-storage",
+        kSecAttrAccount: "refreshToken"
+    ]
+}
+```
+
+To save, update that row. If it doesn't exist yet, add it.
+
+```swift
+let secret = Data(token.utf8)
+
+var status = SecItemUpdate(item as CFDictionary, [kSecValueData: secret] as CFDictionary)
 if status == errSecItemNotFound {
-    status = SecItemAdd(item.merging(value) { $1 } as CFDictionary, nil)
+    var newItem = item
+    newItem[kSecValueData] = secret
+    status = SecItemAdd(newItem as CFDictionary, nil)
 }
 guard status == errSecSuccess else { throw KeychainError(status: status) }
 ```
 
-Don't delete the old token and add the new one. If the app quits between those two calls, your user is signed out.
+Deleting first leaves a moment with no token. If the app quits right then, the user is signed out.
 
 **Load: "not found" is normal. Everything else is an error.**
 
@@ -94,7 +118,9 @@ guard status == errSecSuccess, let data = result as? Data else {
 }
 ```
 
-If you return `nil` for every failure, a Keychain problem looks exactly like a signed-out user. Good luck finding that bug.
+Say your app runs in the background while the phone is locked. The token is still there, but iOS won't decrypt it, so the read fails with `errSecInteractionNotAllowed`.
+
+Turn that into `nil`, and your app thinks the user signed out.
 
 **Delete: only say "signed out" after it worked.**
 
@@ -127,9 +153,14 @@ The other four pass in both. **The bad version works perfectly, which is why nob
 
 The test signs in, then searches the raw bytes of the app's preferences for the token. A second test plants a secret as text and as data, to prove the search can find both.
 
-You can check by hand too. Run `final/`, tap **Sign In**, and use the command from step 1 with `final` at the end of the ID.
+You can check by hand too. Run `make -C final open`, run the app, tap **Sign In**, then paste this:
 
-There's no token to find. On a fresh install, `plutil` says there's no such file, because the app saved nothing in `UserDefaults`.
+```bash
+ID=com.iosplaybook.keychain-storage.final
+plutil -p "$(xcrun simctl get_app_container booted $ID data)/Library/Preferences/$ID.plist"
+```
+
+On a fresh install you'll see "no such file". The app saved nothing in `UserDefaults`, so the file was never created.
 
 **What this doesn't prove:** how well an iPhone encrypts the Keychain. The Simulator has no iPhone hardware, so these tests only show that the token left `UserDefaults`.
 
@@ -137,17 +168,17 @@ There's no token to find. On a fresh install, `plutil` says there's no such file
 
 ## 4. Know the cost
 
-- **More code.** The store goes from 17 lines to 50.
+- **More code.** The store goes from 17 lines to 53.
 - **More errors.** Every Keychain call can fail, and your app has to handle it.
-- **Tokens outlive the app.** Delete `final/`, reinstall it, and you're still signed in (tested on an iOS 26.5 Simulator).
+- **Tokens outlive the app.** Deleting an app deletes its folder. The token is in the system's database, so it stays. Reinstall `final/` and you're still signed in (tested on an iOS 26.5 Simulator).
 
 If you don't want that last one, save a "has launched" flag in `UserDefaults`. It disappears with the app, so when it's missing, delete the token.
 
 This chapter also leaves three things open:
 
 - **Old tokens.** Users who update your app still have the old copy in `UserDefaults` until you delete it.
-- **The default lock setting.** The token is readable whenever the phone is unlocked, and it moves to a new phone through an encrypted backup. [[4]](#sources) Decide if that's what you want.
-- **Code inside your app.** The Keychain gives your app the token, so anything running inside your app can read it too.
+- **When it can be read.** By default, iOS only decrypts the item while the phone is unlocked. The item can also move to a new phone through an encrypted backup. [[5]](#sources) Decide if that's what you want.
+- **Code inside your app.** `securityd` checks which app is asking, not which code. A third-party SDK in your app can read the token too.
 
 ---
 
@@ -173,15 +204,16 @@ For example:
 
 > **The refresh token** is a secret, and this saves it in **`@AppStorage`**. Please move it to the Keychain.
 
-Run the search in step 1 today. You might not like what it finds.
+Start with the search in step 1.
 
 ---
 
 ## Sources
 
-1. Apple, [UserDefaults](https://developer.apple.com/documentation/foundation/userdefaults)
-2. Apple Platform Security, [Keybags for Data Protection](https://support.apple.com/guide/security/keybags-for-data-protection-sec6483d5760/web)
-3. Apple Platform Security, [Keychain data protection](https://support.apple.com/guide/security/keychain-data-protection-secb0694df1a/web)
-4. Apple, [kSecAttrAccessibleWhenUnlocked](https://developer.apple.com/documentation/security/ksecattraccessiblewhenunlocked)
+1. Apple Platform Security, [Data Protection overview](https://support.apple.com/guide/security/data-protection-overview-secf6276da8a/web)
+2. Apple, [UserDefaults](https://developer.apple.com/documentation/foundation/userdefaults)
+3. Apple Platform Security, [Keybags for Data Protection](https://support.apple.com/guide/security/keybags-for-data-protection-sec6483d5760/web)
+4. Apple Platform Security, [Keychain data protection](https://support.apple.com/guide/security/keychain-data-protection-secb0694df1a/web)
+5. Apple, [kSecAttrAccessibleWhenUnlocked](https://developer.apple.com/documentation/security/ksecattraccessiblewhenunlocked)
 
 Part of [Part IV · Security & Privacy](../README.md).
