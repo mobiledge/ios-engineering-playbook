@@ -12,6 +12,17 @@ with no cross-part code baselines.
   (quick-and-dirty vulnerable/broken version) + `final/` (hardened solution + automated tests), so
   `diff -r starter final` shows the exact fix.
 
+### Part IV: one concept per chapter
+
+Part IV chapters follow three extra rules so that any one can be picked up on its own:
+
+1. **Only the concept differs.** `starter/` is correct everywhere except for the one mistake the
+   chapter teaches. If `diff -r starter final` shows a second concept, split the chapter.
+2. **Nothing is shared.** Each chapter has its own app name, bundle ID, tests, and local server (if
+   it needs one). Duplicate small helpers rather than reaching into another chapter.
+3. **Each README stands alone.** It explains its own threat or failure, with no references to other
+   chapters and no next-chapter seam. Chapter numbers are shelf order, not prerequisites.
+
 ## Chapter Structure
 
 Follow the **narrative arc**, not a rigid set of headings. Pick headings that fit the chapter and
@@ -38,7 +49,7 @@ read naturally.
 - **Scoreboard / ledger** — useful for progressive tracks or threat-model overviews, not required
   as boilerplate inside standalone labs.
 - **Next-chapter seam** — include when there is a real causal boundary to the next chapter, not a
-  forced segue.
+  forced segue. Never in Part IV.
 
 ## Code & Skill Rules
 

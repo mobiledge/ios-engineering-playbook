@@ -18,7 +18,7 @@ Not how to put a button on a screen. Not another tutorial that ends with a succe
 
 It's about the engineering required to keep large iOS applications maintainable, secure, fast, reliable, and evolvable as teams, systems, and products grow.
 
-**Eight disciplines. Forty-four chapters. Runnable SwiftUI code. Automated tests.**
+**Eight disciplines. Fifty-seven chapters. Runnable SwiftUI code. Automated tests.**
 
 ## Eight disciplines. Eight ways to get it wrong.
 
