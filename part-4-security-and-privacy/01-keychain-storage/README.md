@@ -2,19 +2,19 @@
 
 *Secrets belong in the Keychain, never in a property list.*
 
-If your app saves its refresh token in `UserDefaults`, anyone who gets a readable copy of that file gets the token.
+When someone signs in to your app, your server sends back a **refresh token**. It's a long string of text. Your app sends it back to the server later. That way, the user doesn't have to type their password again.
 
-Most servers don't check who sends a refresh token, only that it's valid. A copy works as well as the original until it expires or you revoke it.
+Most servers only check that the token is valid. They don't check who sent it.
 
-You're going to see the leak, fix it, and add a test that stops it from coming back.
+So if someone copies the token, the copy works too. It's like a coat check ticket: whoever hands it over gets the coat.
 
----
+That's why it matters where your app saves the token. This chapter is about that one choice.
 
-## 1. See the leak
+## The quick way leaves the token in plain text
 
-The app in `starter/` has one screen, where you sign in and sign out.
+iOS gives every app a simple place to save settings, called `UserDefaults`. It's meant for small things, like a theme or a sort order.
 
-It saves the token the quick way:
+It's tempting to save the token there too, because it takes one line:
 
 ```swift
 // starter/Sources/UserDefaultsTokenStore.swift
@@ -23,9 +23,9 @@ func save(_ token: String) {
 }
 ```
 
-It works. The user stays signed in after a relaunch, nobody complains, and it ships.
+And it works. Close the app, open it again, and you're still signed in. Nothing looks wrong.
 
-Now look at what it left behind:
+Now let's look at the file it created.
 
 1. Run `make -C starter open`, then run the app on a Simulator.
 2. Tap **Sign In**.
@@ -36,37 +36,45 @@ ID=com.iosplaybook.keychain-storage.starter
 plutil -p "$(xcrun simctl get_app_container booted $ID data)/Library/Preferences/$ID.plist"
 ```
 
+You'll see this:
+
 ```text
 {
   "refreshToken" => "rt_demo_9f8a7b6c5d4e3f2a"
 }
 ```
 
-**That's the full token, in plain text.**
+That's the whole token. Anyone who can read this file can copy it.
 
-iOS encrypts your app's files on the phone, but decrypts them for anything allowed to read them. [[1]](#sources) That includes backups.
+## How someone else could read that file
 
-`UserDefaults` adds no encryption of its own. [[2]](#sources) In a backup without a password, the token is plain text. [[3]](#sources)
+You may be wondering: doesn't iOS encrypt my app's files?
 
-*"I save mine as JSON data, so I'm fine."*
+It does. Encrypting a file means scrambling it. You need the right key to read it. [[1]](#sources)
 
-You're not. `plutil` prints data as shortened hex, but the token is still in the file. Run `strings` on it and you'll see it.
+But iOS also unscrambles the file for anything that's allowed to read it. Your app is allowed. So is a backup.
 
----
+Let's look at an example. A user backs up their iPhone to a computer. They don't set a backup password. The backup now has its own copy of your file.
 
-## 2. Move it to the Keychain
+`UserDefaults` doesn't add any encryption of its own. [[2]](#sources) So in that copy, the token is plain text. [[3]](#sources) Anyone who gets the backup can read it.
 
-With `UserDefaults`, the token sits in a file in your app's folder. With the Keychain, your app never touches the file.
+## What the Keychain does differently
 
-It asks a system process called `securityd`, which does three things: [[4]](#sources)
+iOS has another place to save things, and this one is made for secrets. It's called the **Keychain**.
 
-1. **Checks which app is asking**, using the identity signed into the app.
-2. **Decrypts that one item.** This needs the Secure Enclave, a separate processor in the iPhone, so having the file isn't enough.
-3. **Returns the value** to your app.
+With `UserDefaults`, the token sits in a file in your app's folder. With the Keychain, your app never touches the file. It has to ask iOS for the token.
 
-That's why a backup without a password doesn't leak it. The item is copied still encrypted, and the key never leaves the phone. [[3]](#sources)
+Each time your app asks, three things happen: [[4]](#sources)
 
-The app changes by **one line**:
+1. **iOS checks which app is asking.** Every app carries a signed identity. If the request comes from another developer's app, iOS refuses.
+2. **iOS unscrambles that one token.** To do this, it needs the Secure Enclave. That's a separate processor inside the iPhone that protects the keys.
+3. **iOS hands the token to your app.**
+
+Now think about that backup again. It still copies the token, but this time the copy stays scrambled. The key never leaves the phone. So nobody can read the token from the backup. [[3]](#sources)
+
+## Switching takes one line
+
+In our app, only one line decides where the token is saved. So that's the only line we change:
 
 ```diff
  static func makeTokenStore() -> any TokenStore {
@@ -75,13 +83,15 @@ The app changes by **one line**:
  }
 ```
 
-That's possible because the rest of the app only knows three functions: `save`, `load` and `delete`. They're in the `TokenStore` protocol.
+The rest of the app doesn't notice. It only knows that it can save, load and delete a token. It doesn't know where the token goes.
 
-The new code is in [`KeychainTokenStore.swift`](final/Sources/KeychainTokenStore.swift). Three rules matter.
+The new code is in [`KeychainTokenStore.swift`](final/Sources/KeychainTokenStore.swift). It has three jobs, so let's take them one at a time.
 
-**Save: update first, add if it's missing.**
+### Saving: update the token, or add it if it's new
 
-A Keychain item is a row in a database. Three values identify the row: its type, a service name and an account name.
+The Keychain works like a table. Each secret is one row.
+
+To find your row, iOS needs three things: the kind of item, a service name and an account name. Together, they work like a label:
 
 ```swift
 private var item: [CFString: Any] {
@@ -93,7 +103,7 @@ private var item: [CFString: Any] {
 }
 ```
 
-To save, update that row. If it doesn't exist yet, add it.
+Now we can save. First, we try to update the row. If there's no row yet, we add one:
 
 ```swift
 let secret = Data(token.utf8)
@@ -107,9 +117,15 @@ if status == errSecItemNotFound {
 guard status == errSecSuccess else { throw KeychainError(status: status) }
 ```
 
-Deleting first leaves a moment with no token. If the app quits right then, the user is signed out.
+You could delete the old row and add a new one instead. But then there's a moment with no token at all. If the app closes in that moment, the user is signed out.
 
-**Load: "not found" is normal. Everything else is an error.**
+### Loading: "no token" is not the same as "can't read it now"
+
+Sometimes there's no token. That's normal. It means the user hasn't signed in.
+
+Other times there is a token, but iOS can't give it to you yet. For example, your app might run in the background while the phone is locked. The token is still there. But iOS won't unscramble it until the phone is unlocked.
+
+These two cases need different answers. So we return `nil` only when there's no token. For anything else, we report an error:
 
 ```swift
 if status == errSecItemNotFound { return nil }
@@ -118,95 +134,85 @@ guard status == errSecSuccess, let data = result as? Data else {
 }
 ```
 
-Say your app runs in the background while the phone is locked. The token is still there, but iOS won't decrypt it, so the read fails with `errSecInteractionNotAllowed`.
+Here's why this matters. Imagine we returned `nil` for both. The user locks their phone, and the app thinks they signed out.
 
-Turn that into `nil`, and your app thinks the user signed out.
+### Deleting: say "signed out" only when it's true
 
-**Delete: only say "signed out" after it worked.**
+When the user signs out, we delete the token first. Only then do we show them as signed out:
 
 ```swift
 try store.delete()
 isSignedIn = false
 ```
 
-If the delete fails, the token is still there. The user should see an error, not a sign-in screen.
+The order matters. If the delete fails, the token is still on the phone. The user should see an error, not a sign-in screen.
 
----
+## How we know it worked
 
-## 3. Prove it
+Both versions of the app run the same five tests. One of them matters most.
 
-`starter/` and `final/` run the same five tests. The test file is identical.
+It signs in, then searches everything the app saved in `UserDefaults`. If it finds the token, it fails.
 
 ```bash
 make -C starter test   # fails: this is the leak
 make -C final test     # passes
 ```
 
-The line that matters, from each run:
-
 ```text
 starter  ✘ Test "Signing in keeps the token out of UserDefaults" failed
 final    ✔ Test "Signing in keeps the token out of UserDefaults" passed
 ```
 
-The other four pass in both. **The bad version works perfectly, which is why nobody notices it.**
+`starter/` is supposed to fail. That failure is the leak, caught by a test.
 
-The test signs in, then searches the raw bytes of the app's preferences for the token. A second test plants a secret as text and as data, to prove the search can find both.
+But what if the search itself is broken? Then it would find nothing, and the test would pass for the wrong reason. So another test saves a fake secret on purpose. It checks that the search finds it.
 
-You can check by hand too. Run `make -C final open`, run the app, tap **Sign In**, then paste this:
+You can also look for yourself. Run `make -C final open`, run the app, tap **Sign In**, then paste this:
 
 ```bash
 ID=com.iosplaybook.keychain-storage.final
 plutil -p "$(xcrun simctl get_app_container booted $ID data)/Library/Preferences/$ID.plist"
 ```
 
-On a fresh install you'll see "no such file". The app saved nothing in `UserDefaults`, so the file was never created.
+On a fresh install, you'll see "no such file". The app saved nothing in `UserDefaults`, so the file was never created.
 
-**What this doesn't prove:** how well an iPhone encrypts the Keychain. The Simulator has no iPhone hardware, so these tests only show that the token left `UserDefaults`.
+These tests have one limit. The Simulator isn't a real iPhone. So they prove that the token left `UserDefaults`. They don't prove how well an iPhone protects the Keychain. For that, we're relying on Apple's documentation.
 
----
+## What the Keychain costs you
 
-## 4. Know the cost
+**You write more code.** Our storage file grows from 17 lines to 53.
 
-- **More code.** The store goes from 17 lines to 53.
-- **More errors.** Every Keychain call can fail, and your app has to handle it.
-- **Tokens outlive the app.** Deleting an app deletes its folder. The token is in the system's database, so it stays. Reinstall `final/` and you're still signed in (tested on an iOS 26.5 Simulator).
+**You handle more errors.** Any Keychain call can fail, so your app needs to be ready for that.
 
-If you don't want that last one, save a "has launched" flag in `UserDefaults`. It disappears with the app, so when it's missing, delete the token.
+**The token stays after the app is deleted.** Deleting an app deletes its folder, but the token isn't in that folder. It's in the Keychain, which belongs to iOS. So if the user installs the app again, they're still signed in. We saw this happen on an iOS 26.5 Simulator.
 
-This chapter also leaves three things open:
+If you don't want that, save a small "has launched" note in `UserDefaults`. The note is deleted with the app. So if the note is missing, this is a new install, and you can delete the old token.
 
-- **Old tokens.** Users who update your app still have the old copy in `UserDefaults` until you delete it.
-- **When it can be read.** By default, iOS only decrypts the item while the phone is unlocked. The item can also move to a new phone through an encrypted backup. [[5]](#sources) Decide if that's what you want.
-- **Code inside your app.** `securityd` checks which app is asking, not which code. A third-party SDK in your app can read the token too.
+Add that note in the same release that moves the token to the Keychain. If you add it later, people who update won't have the note either. You'd sign them out by mistake.
 
----
+## What this doesn't fix
 
-## 5. Fix your own app
+**Old copies of the token.** If your app already saves tokens in `UserDefaults`, they stay there after an update. You have to delete them yourself.
 
-1. **Search.** Find everything you save in `UserDefaults`:
+**When the token can be read, and where it can go.** By default, your app can read the token only while the phone is unlocked. The token can also move to the user's next phone, through a backup that has a password. [[5]](#sources) Check that this is what you want.
+
+**Other code inside your app.** iOS checks which app is asking, not which part of the app. Say you add someone else's code, like an analytics library. That code can read the token too.
+
+## How to fix your own app
+
+1. **Find what you save.** This lists every place your code uses `UserDefaults`:
 
    ```bash
    grep -rnE 'UserDefaults|@AppStorage' --include='*.swift' .
    ```
 
-2. **Sort.** Theme, sort order, last tab → leave it. Token, password, recovery code → move it.
-3. **Copy** `TokenStore.swift` and `KeychainTokenStore.swift`. Change the service name to your own.
-4. **Switch** the one line that creates the store.
-5. **Delete** the old value from `UserDefaults`, but only after the Keychain save worked.
-6. **Add the test.** Copy `preferencesContain` and run it after your real sign-in.
+2. **Pick out the secrets.** A theme can stay. A token, password or recovery code has to move. Saving it as JSON doesn't hide it, so check for that too.
+3. **Copy two files:** `TokenStore.swift` and `KeychainTokenStore.swift`. Change the service name to your own.
+4. **Switch the one line** that decides where the token is saved.
+5. **Delete the old copy** from `UserDefaults`, but only after the Keychain save has worked.
+6. **Add the test.** Copy `preferencesContain` from the test file, and run it after your own sign-in.
 
-Then use this in code review:
-
-> **[Value]** is a secret, and this saves it in **[place]**. Please move it to the Keychain.
-
-For example:
-
-> **The refresh token** is a secret, and this saves it in **`@AppStorage`**. Please move it to the Keychain.
-
-Start with the search in step 1.
-
----
+Start with the first step. It shows you whether you have this problem.
 
 ## Sources
 
