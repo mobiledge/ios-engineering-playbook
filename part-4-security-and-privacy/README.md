@@ -10,7 +10,7 @@ Security isn't a feature you add. It's a boundary you defend.
 
 Eighteen chapters. One concept each. The naive way first, then the right way.
 
-> **Not written yet.** Chapter titles link here as each chapter lands.
+> **In progress.** Chapter titles link here as each chapter lands.
 
 ## Chapters
 
@@ -18,7 +18,7 @@ Eighteen chapters. One concept each. The naive way first, then the right way.
 <b><a href="../README.md">The iOS Engineering Playbook</a> / Part IV · Security &amp; Privacy</b>
 │
 ├── <b>Secure Storage</b>
-│   ├── 01 · Keychain Storage         — <em>Secrets belong in the Keychain, never in a property list.</em> (planned)
+│   ├── 01 · <a href="01-keychain-storage/">Keychain Storage</a>         — <em>Secrets belong in the Keychain, never in a property list.</em>
 │   ├── 02 · Keychain Accessibility   — <em>Every secret declares when it can be read.</em> (planned)
 │   ├── 03 · File Protection          — <em>A locked phone should mean locked files.</em> (planned)
 │   ├── 04 · Account Isolation        — <em>Sign-out ends the data, not just the session.</em> (planned)
@@ -66,7 +66,7 @@ Some damage needs no attacker. **Excess Permissions** means asking for more acce
 
 | Chapter | Naive way (`starter/`) | Right way (`final/`) | Threat | Proof |
 |---|---|---|---|---|
-| 01 · Keychain Storage | Save token in `UserDefaults` | Save it in the Keychain | Storage | Simulator |
+| 01 · [Keychain Storage](01-keychain-storage/) | Save token in `UserDefaults` | Save it in the Keychain | Storage | Simulator |
 | 02 · Keychain Accessibility | Use default class; background reads fail while locked | Declare the class each item needs | Implementation Error | iPhone |
 | 03 · File Protection | Use default class; locked files stay readable after first unlock | Use `.complete` protection | Storage | iPhone |
 | 04 · Account Isolation | Share one cache across all users | Isolate cache per account and wipe on sign-out | Physical Access | Simulator |
